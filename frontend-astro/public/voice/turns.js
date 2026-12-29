@@ -15,7 +15,7 @@ export class PlaybackTurn {
     const {generation, turnId, revision, state} = event
     if (!Number.isInteger(generation) || !Number.isInteger(revision) ||
         typeof turnId !== 'string' || !/^[\da-f-]{36}$/i.test(turnId)) return false
-    if (!this.current || state === 'Clear') {
+    if (!this.current || state === 'Clear' || generation > this.current.generation) {
       if (this.current && generation <= this.current.generation) return false
       this.current = {generation, turnId, revision}
       this.phrase = null

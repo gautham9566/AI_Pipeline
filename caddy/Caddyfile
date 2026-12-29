@@ -1,4 +1,15 @@
 agent.devcorp.cloud {
     encode zstd gzip
-    reverse_proxy frontend-astro:80
+
+    handle /health {
+        reverse_proxy voice-transcription:8791
+    }
+
+    handle /voice {
+        reverse_proxy voice-transcription:8791
+    }
+
+    handle {
+        reverse_proxy frontend-astro:80
+    }
 }

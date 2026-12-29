@@ -5,6 +5,13 @@ dist/
 
 # Large local ML models
 voice-transcription/models/
+*.onnx
+*.bin
+
+# Rust build artifacts
+voice-transcription/tinyasr-worker/target/
+target/
+*.exe
 
 # Python
 __pycache__/

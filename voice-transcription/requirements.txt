@@ -1,0 +1,9 @@
+deepfilter-stream==0.2.0
+fastapi==0.168.5
+httpx==0.29.0
+numpy==2.4.6
+pipecat-ai==1.19.0
+soxr==1.2.0
+tinyasr==0.2.0
+uvicorn==0.58.0
+websockets==17.4

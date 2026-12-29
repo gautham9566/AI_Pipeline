@@ -18,6 +18,7 @@ jobs:
     outputs:
       frontend-astro: ${{ steps.filter.outputs.frontend-astro }}
       caddy: ${{ steps.filter.outputs.caddy }}
+      voice-transcription: ${{ steps.filter.outputs.voice-transcription }}
       compose: ${{ steps.filter.outputs.compose }}
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +30,8 @@ jobs:
               - 'frontend-astro/**'
             caddy:
               - 'caddy/**'
+            voice-transcription:
+              - 'voice-transcription/**'
             compose:
               - 'docker-compose.yml'
 
@@ -99,14 +102,48 @@ jobs:
           cache-from: type=gha,scope=caddy
           cache-to: type=gha,mode=max,scope=caddy
 
+  build-voice-transcription:
+    needs: changes
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.voice-transcription == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set lowercase image name
+        id: meta
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}/voice-transcription" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push voice-transcription
+        uses: docker/build-push-action@v6
+        with:
+          context: ./voice-transcription
+          file: ./voice-transcription/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image }}:latest
+            ${{ steps.meta.outputs.image }}:${{ github.sha }}
+          cache-from: type=gha,scope=voice-transcription
+          cache-to: type=gha,mode=max,scope=voice-transcription
+
   # 3. Deploy ONLY the microservice(s) that changed (or full stack if docker-compose.yml changed)
   deploy:
-    needs: [changes, build-frontend-astro, build-caddy]
+    needs: [changes, build-frontend-astro, build-caddy, build-voice-transcription]
     if: >-
       ${{
         !cancelled() && (
           needs.build-frontend-astro.result == 'success' ||
           needs.build-caddy.result == 'success' ||
+          needs.build-voice-transcription.result == 'success' ||
           needs.changes.outputs.compose == 'true'
         )
       }}
@@ -120,6 +157,7 @@ jobs:
       COMPOSE_CHANGED: ${{ needs.changes.outputs.compose }}
       DEPLOY_FRONTEND: ${{ needs.build-frontend-astro.result == 'success' }}
       DEPLOY_CADDY: ${{ needs.build-caddy.result == 'success' }}
+      DEPLOY_VOICE: ${{ needs.build-voice-transcription.result == 'success' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -140,6 +178,7 @@ jobs:
           SERVICES=""
           if [ "$DEPLOY_FRONTEND" = "true" ]; then SERVICES="$SERVICES frontend-astro"; fi
           if [ "$DEPLOY_CADDY" = "true" ]; then SERVICES="$SERVICES caddy"; fi
+          if [ "$DEPLOY_VOICE" = "true" ]; then SERVICES="$SERVICES voice-transcription"; fi
           echo "Deploying services: ${SERVICES:-all (compose changed)}"
 
           ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" bash -s <<EOF

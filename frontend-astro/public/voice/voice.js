@@ -1,4 +1,4 @@
-import {PlaybackTurn} from './turns.js?v=2'
+import {PlaybackTurn} from './turns.js?v=3'
 const $ = selector => document.querySelector(selector)
 const button = $('#toggle')
 const interrupt = $('#interrupt')
@@ -223,7 +223,7 @@ function receive({data, target}) {
   }
   if (event.state === 'Ready') {
     interrupt.hidden = true
-    tip.textContent = 'Speak to interrupt. Say bye to end the conversation.'
+    tip.textContent = 'Speak to transcribe. Use End conversation to stop.'
     capture.port.onmessage = ({data}) => {
       if (socket?.readyState !== 1) return
       measureVoice(data)
@@ -274,7 +274,7 @@ button.onclick = async () => {
     capture = new AudioWorkletNode(context, 'capture', {numberOfInputs:2, outputChannelCount:[1]})
     context.createMediaStreamSource(mic).connect(capture)
     capture.connect(context.destination)
-    socket = new WebSocket('ws://' + location.host + '/voice')
+    socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/voice')
     socket.binaryType = 'arraybuffer'
     socket.onmessage = receive
     socket.onclose = () => closeSession('Session ended. Please try again.')
@@ -299,11 +299,9 @@ window.addEventListener('pagehide', () => closeSession())
 async function status() {
   let ready = false
   try {
-    const data = await (await fetch('/status')).json()
-    ready = data.ready && data.health['lfm2.5:24b'] === 'installed'
-      && (data.route === 'Direct' || data.health['Java bridge'] === 'online')
-    const loading = data.health['Model runtime'] === 'loading'
-    ready = ready && !loading
+    const result = await fetch('/health', {cache: 'no-store'})
+    const data = await result.json()
+    ready = result.ok && data.ready && !data.active
 
   } catch {
 

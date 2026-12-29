@@ -1,0 +1,9 @@
+.venv
+models
+__pycache__
+*.pyc
+*.pyo
+.env
+*.log
+test_network.py
+web

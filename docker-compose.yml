@@ -12,6 +12,7 @@ services:
       - caddy_config:/config
     depends_on:
       - frontend-astro
+      - voice-transcription
 
   frontend-astro:
     image: ghcr.io/gautham9566/ai_pipeline/frontend-astro:latest
@@ -20,6 +21,21 @@ services:
     expose:
       - "80"
 
+  voice-transcription:
+    image: ghcr.io/gautham9566/ai_pipeline/voice-transcription:latest
+    container_name: voice-transcription
+    restart: unless-stopped
+    expose:
+      - "8791"
+    environment:
+      VOICE_MODELS_DIR: /app/models
+      TINYASR_LANGUAGE: te
+      TINYASR_THREADS: "2"
+      VOICE_ALLOWED_ORIGINS: https://agent.devcorp.cloud
+    volumes:
+      - voice_models:/app/models
+
 volumes:
   caddy_data:
   caddy_config:
+  voice_models:
