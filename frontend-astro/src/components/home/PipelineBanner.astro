@@ -5,14 +5,16 @@ const stages = [
   { name: 'Respond', detail: 'The language model uses the conversation so far to write a reply.' },
   { name: 'Speak', detail: 'The browser plays the reply as it arrives. Interrupt at any time to take another turn.' },
 ];
+// Each stage repeats the same 25 segments of the signal.
+const stageWidth = 280;
 const strands = Array.from({ length: 33 }, (_, index) => {
   const spread = (index - 16) / 16;
-  const points = Array.from({ length: 101 }, (_, i) => {
-    const x = i / 100;
-    const phase = x * Math.PI * 8;
+  const points = Array.from({ length: 26 }, (_, i) => {
+    const x = i / 25;
+    const phase = x * Math.PI * 2;
     const amplitude = Math.sin(phase / 2) ** 2;
     const wave = 55 * Math.sin(phase + spread * 2.8) + 24 * spread;
-    return (x * 1120).toFixed(1) + ',' + (90 + wave * amplitude).toFixed(1);
+    return Number((x * stageWidth).toFixed(1)) + ',' + (90 + wave * amplitude).toFixed(1);
   });
   return points.join(' ');
 });
@@ -22,14 +24,23 @@ const strands = Array.from({ length: 33 }, (_, index) => {
     <h2 class="display-h2">From your voice to a reply</h2>
     <svg class="sound-path" viewBox="0 0 1120 180" aria-hidden="true">
       <defs>
-        <linearGradient id="signal-color">
+        <linearGradient id="signal-color" gradientUnits="userSpaceOnUse" x2="1120">
           <stop stop-color="#ec6827"/>
           <stop offset=".35" stop-color="#dd6571"/>
           <stop offset=".64" stop-color="#8463b7"/>
           <stop offset="1" stop-color="#425aca"/>
         </linearGradient>
+        <g id="signal-stage" stroke-opacity=".69" fill="none" stroke-width="1.25">
+          {strands.map(points => <polyline points={points} />)}
+        </g>
+        {stages.map((_, i) => (
+          <linearGradient id={'stage-color-' + i} href="#signal-color"
+            gradientTransform={'translate(' + (-i * stageWidth) + ')'} />
+        ))}
       </defs>
-      {strands.map(points => <polyline points={points} stroke="url(#signal-color)" stroke-opacity=".69" fill="none" stroke-width="1.25"/>)}
+      {stages.map((_, i) => (
+        <use href="#signal-stage" x={i * stageWidth} stroke={'url(#stage-color-' + i + ')'} />
+      ))}
     </svg>
     <ol class="pipeline-stages">
       {stages.map(stage => (

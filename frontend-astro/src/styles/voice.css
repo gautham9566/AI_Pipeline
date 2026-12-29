@@ -1,6 +1,6 @@
 /* Voice Agent Studio page styles (scoped under .voice-shell so they never leak to other pages) */
 .voice-shell {
-  background: url(/horizon.webp) center bottom / 100% 100% no-repeat;
+  background: var(--horizon) center bottom / 100% 100% no-repeat;
   color: #191b32;
   padding: 36px 0 56px;
 }

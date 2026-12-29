@@ -66,9 +66,11 @@ const bars = Array.from({ length: 89 }, (_, i) =>
             <button type="button" data-replay aria-label="Replay demo">↻ Replay</button>
           </div>
           <div class="sample-input"><small>{tab.sample[0]}</small><p>{tab.sample[1]}</p></div>
-          <div class="sample-wave" aria-hidden="true">
-            {bars.map((height, index) => <i style={'height:'+height+'px;animation-delay:'+index*16+'ms'}></i>)}
-          </div>
+          {i === 0 && (
+            <div class="sample-wave" aria-hidden="true">
+              {bars.map((height, index) => <i style={'height:'+height+'px;animation-delay:'+index*16+'ms'}></i>)}
+            </div>
+          )}
           <div class="sample-output"><small>{tab.sample[2]}</small><p>{tab.sample[3]}</p></div>
         </div>
       </div>
@@ -81,7 +83,10 @@ const bars = Array.from({ length: 89 }, (_, i) =>
     const tabs = Array.from(document.querySelectorAll('.showcase-tab'));
     const panels = Array.from(document.querySelectorAll('.showcase-panel'));
 
+    // Only one product is visible, so move the same bars between panels.
+    const waveform = document.querySelector('.sample-wave');
     function replay(sample) {
+      sample.querySelector('.sample-output').before(waveform);
       sample.classList.remove('playing');
       void sample.offsetWidth;
       sample.classList.add('playing');

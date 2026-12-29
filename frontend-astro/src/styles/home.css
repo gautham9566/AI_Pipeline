@@ -1,5 +1,5 @@
 .hero {
-  background: url(/horizon.webp) center bottom / 100% 100% no-repeat;
+  background: var(--horizon) center bottom / 100% 100% no-repeat;
   min-height: clamp(610px,49vw,780px);
   text-align: center;
   padding: clamp(64px,5.4vw,104px) 0 180px;
@@ -91,7 +91,7 @@
   .sample-header { padding-block: 16px; }
 }
 .visual-cards, .methods-grid { margin-top: 42px; display: grid; gap: 28px; grid-template-columns: repeat(3,minmax(0,1fr)); }
-.art-tile { position: relative; overflow: hidden; border-radius: 18px; aspect-ratio: 1.7; display: grid; place-items: center; background: url(/horizon.webp) left 78% / 300% auto; }
+.art-tile { position: relative; overflow: hidden; border-radius: 18px; aspect-ratio: 1.7; display: grid; place-items: center; background: var(--horizon) left 78% / 300% auto; }
 .art-sage { background-position: center 86%; filter: hue-rotate(90deg); }
 .art-apricot { background-position: right 68%; }
 .flower {
@@ -130,7 +130,7 @@
 .method-num { font: italic 44px var(--font-display); }
 .method-label { display: block; margin: 22px 0 6px; }
 .method-divider { border: 0; border-top: 1px solid #29254122; margin-top: 22px; }
-.closing { margin: 70px auto 0; padding: 90px 16px 140px; text-align: center; background: url(/horizon.webp) center / 100% 100%; }
+.closing { margin: 70px auto 0; padding: 90px 16px 140px; text-align: center; background: var(--horizon) center / 100% 100%; }
 .closing .btn { margin-top: 24px; }
 #methods { padding-bottom: 0; }
 
