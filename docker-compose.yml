@@ -1,7 +1,25 @@
 services:
+  caddy:
+    image: ghcr.io/gautham9566/ai_pipeline/caddy:latest
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend-astro
+
   frontend-astro:
     image: ghcr.io/gautham9566/ai_pipeline/frontend-astro:latest
     container_name: frontend-astro
     restart: unless-stopped
-    ports:
-      - "80:80"
+    expose:
+      - "80"
+
+volumes:
+  caddy_data:
+  caddy_config:

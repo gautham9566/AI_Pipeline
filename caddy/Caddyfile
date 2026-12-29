@@ -1,0 +1,4 @@
+agent.devcorp.cloud {
+    encode zstd gzip
+    reverse_proxy frontend-astro:80
+}
