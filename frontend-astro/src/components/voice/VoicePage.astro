@@ -1,0 +1,23 @@
+<main class="studio">
+  <section class="console">
+
+    <canvas width="660" height="500" aria-hidden="true"></canvas>
+    <h1 id="state" aria-live="polite">Ready to talk</h1>
+    <p id="tip">Wear headphones and allow microphone access.</p>
+    <div>
+      <button id="toggle" disabled>Start conversation</button>
+      <button id="interrupt" hidden aria-keyshortcuts="Escape">Stop reply</button>
+    </div>
+  </section>
+  <section class="transcript">
+    <div class="row">
+      <h2>Conversation</h2>
+      <button class="link" id="clear">Clear view</button>
+    </div>
+    <div id="messages" role="log">
+      <p>Your transcript will appear here.</p>
+    </div>
+  </section>
+</main>
+<script is:inline type="module" src="/voice/voice.js?v=26"></script>
+

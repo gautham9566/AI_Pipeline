@@ -1,0 +1,74 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Voice animation colours">
+  <style slot="head" is:global>
+    main { max-width: 1000px; }
+    .samples { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .sample { background: #102f2c; color: white; text-align: center; padding: 12px 18px 20px; }
+    .sample canvas { width: 100%; height: auto; display: block; }
+    .sample strong { font-size: 17px; }
+    .sample p { color: #bdd2ca; margin: 4px 0 0; font-size: 14px; }
+    h1 { font-size: 34px; }
+  </style>
+
+  <main>
+    <h1>Choose a colour</h1>
+    <p>Each ring uses the voice panel’s background and a simulated speaking effect.</p>
+    <div class="samples"></div>
+  </main>
+
+  <script is:inline>
+    const colours = [
+      { name: 'Sage', hue: 100, spread: 0.65, note: 'Soft and close to the original' },
+      { name: 'Mint', hue: 145, spread: 0.55, note: 'Fresh green with a cooler edge' },
+      { name: 'Periwinkle', hue: 225, spread: 0.42, note: 'Soft blue-violet' },
+      { name: 'Lavender', hue: 265, spread: 0.38, note: 'Gentle purple' },
+      { name: 'Coral', hue: 350, spread: 0.45, note: 'Warm pink-red' },
+      { name: 'Champagne', hue: 42, spread: 0.34, note: 'Muted warm gold' },
+    ];
+    const samples = document.querySelector('.samples');
+    for (const colour of colours) {
+      const card = document.createElement('section');
+      card.className = 'sample';
+      const canvas = document.createElement('canvas');
+      canvas.width = 360;
+      canvas.height = 250;
+      canvas.setAttribute('aria-label', colour.name + ' animated ring');
+      const label = document.createElement('strong');
+      label.textContent = colour.name;
+      const note = document.createElement('p');
+      note.textContent = colour.note;
+      card.append(canvas, label, note);
+      samples.append(card);
+      colour.canvas = canvas;
+      colour.pen = canvas.getContext('2d');
+    }
+    let last = 0;
+    function animate(ms) {
+      if (ms - last < 50) { requestAnimationFrame(animate); return; }
+      last = ms;
+      const t = ms / 1150;
+      const pulse = 0.35 + 0.3 * (1 + Math.sin(t * 2.2)) / 2;
+      for (const { canvas, pen, hue, spread } of colours) {
+        pen.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < 48; i++) {
+          pen.beginPath();
+          pen.strokeStyle = `hsla(${hue + i * spread},85%,75%,.46)`;
+          for (let j = 0; j <= 360; j += 4) {
+            const a = j * Math.PI / 180;
+            const radius = 65 + i * 0.4 + 5 * pulse
+              + 13 * Math.sin(3 * a + i * 0.046 + t)
+              + 6 * Math.cos(5 * a - t + i * 0.062)
+              + 3.5 * pulse * Math.sin(4 * a - t * 2.4 + i * 0.04);
+            pen.lineTo(180 + Math.cos(a) * radius, 125 + Math.sin(a) * radius);
+          }
+          pen.stroke();
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</Layout>
