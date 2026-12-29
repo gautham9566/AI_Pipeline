@@ -1,0 +1,56 @@
+---
+const rings = Array.from({ length: 24 }, (_, i) => i * 15);
+---
+
+<section class="section" id="architecture">
+  <div class="container">
+    <div class="pipeline-banner">
+      <svg class="spirograph" viewBox="0 0 420 420" aria-hidden="true">
+        <g transform="translate(210 210)" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="0.9">
+          {rings.map((deg) => (
+            <ellipse rx="140" ry="62" transform={`rotate(${deg})`} />
+          ))}
+        </g>
+      </svg>
+
+      <h2 class="pipeline-heading">
+        Managed voice<br />pipeline
+      </h2>
+
+      <div class="pipeline-flow">
+        <div class="flow-box">
+          <h4>Input streams</h4>
+          <div class="flow-tags">
+            <span>MICROPHONE</span>
+            <span>WEBSOCKET</span>
+            <span>STRUCTURED</span>
+            <span>DOCUMENTS</span>
+          </div>
+        </div>
+
+        <div class="flow-middle">
+          <div class="flow-kicker">AUTOMATED MICROSERVICE PIPELINE</div>
+          <div class="flow-steps">
+            <span class="flow-pill">Capture</span>
+            <span class="flow-arrow" aria-hidden="true">→</span>
+            <span class="flow-pill">Inference</span>
+            <span class="flow-arrow" aria-hidden="true">→</span>
+            <span class="flow-pill">Delivery</span>
+          </div>
+          <p class="flow-note">
+            Every folder builds independently via multi-stage Docker and deploys only when changed.
+          </p>
+        </div>
+
+        <div class="flow-box">
+          <h4>Production output</h4>
+          <div class="flow-tags">
+            <span>REAL-TIME AUDIO</span>
+            <span>EDGE HTTPS</span>
+            <span>LOW LATENCY</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

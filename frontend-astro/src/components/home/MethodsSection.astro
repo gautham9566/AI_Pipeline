@@ -1,0 +1,62 @@
+---
+const methods = [
+  {
+    num: '01',
+    title: 'Modular Microservices',
+    what: 'Each product folder ships its own multi-stage Docker image. Pushing to GitHub rebuilds and restarts only the changed service.',
+    bestFor: 'Fast, independent iteration across voice, frontend, and proxy services without downtime.',
+    warm: true,
+  },
+  {
+    num: '02',
+    title: 'Zero-JS Edge Delivery',
+    what: 'Astro compiles static HTML shells served through Nginx with gzip compression, immutable asset caching, and automatic Caddy HTTPS.',
+    bestFor: 'Instant first paint on slow mobile connections and lag-free interaction on low-end devices.',
+    warm: false,
+  },
+];
+---
+
+<section class="section" id="methods">
+  <div class="container">
+    <div class="center-head">
+      <h2 class="display-h2">Deployment methods</h2>
+      <p class="center-sub">
+        We select the lightest runtime and delivery strategy for each service based on latency,
+        bandwidth, and hardware constraints.
+      </p>
+    </div>
+
+    <div class="methods-grid">
+      {methods.map((m) => (
+        <article class:list={['method-card', m.warm && 'is-warm']}>
+          {m.warm && (
+            <svg class="corner-motif" viewBox="0 0 180 180" fill="none" aria-hidden="true">
+              <g stroke="rgba(230,120,40,0.12)" stroke-width="1">
+                <circle cx="130" cy="50" r="64" />
+                <circle cx="130" cy="50" r="44" />
+                <circle cx="100" cy="30" r="44" />
+                <circle cx="155" cy="75" r="44" />
+              </g>
+            </svg>
+          )}
+
+          <div class="method-num">{m.num}</div>
+          <h3>{m.title}</h3>
+
+          <div class="method-block">
+            <span class="method-label">What it is</span>
+            <p>{m.what}</p>
+          </div>
+
+          <hr class="method-divider" />
+
+          <div class="method-block">
+            <span class="method-label">Best for</span>
+            <p>{m.bestFor}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

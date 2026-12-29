@@ -1,0 +1,73 @@
+---
+const features = [
+  {
+    id: 'data',
+    theme: 'art-lavender',
+    title: 'Low-bandwidth first',
+    description:
+      'Static HTML shells, compressed assets, and zero heavy client runtimes keep every page fast on slow connections.',
+  },
+  {
+    id: 'control',
+    theme: 'art-sage',
+    title: 'Controlled behaviour',
+    description:
+      'Automatic HTTPS via Caddy, selective microservice deploys, and predictable runtime performance on low-end devices.',
+  },
+  {
+    id: 'fast',
+    theme: 'art-apricot',
+    title: 'Smaller models for specific tasks',
+    description:
+      'Focused voice and speech services cut latency and compute cost while staying responsive in real time.',
+  },
+];
+---
+
+<section class="section">
+  <div class="container">
+    <div class="visual-cards">
+      {features.map((item) => (
+        <article class="visual-card">
+          <div class:list={['art-tile', item.theme]} aria-hidden="true">
+            <svg class="art-motif" viewBox="0 0 240 240" fill="none">
+              <g stroke="rgba(255,255,255,0.28)" stroke-width="1">
+                <circle cx="120" cy="120" r="96" />
+                <circle cx="120" cy="54" r="66" />
+                <circle cx="177" cy="87" r="66" />
+                <circle cx="177" cy="153" r="66" />
+                <circle cx="120" cy="186" r="66" />
+                <circle cx="63" cy="153" r="66" />
+                <circle cx="63" cy="87" r="66" />
+              </g>
+            </svg>
+
+            <div class="art-icon">
+              {item.id === 'data' && (
+                <svg viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="2.6">
+                  <circle cx="24" cy="24" r="16" />
+                  <ellipse cx="24" cy="24" rx="7.5" ry="16" />
+                  <line x1="8" y1="24" x2="40" y2="24" />
+                </svg>
+              )}
+              {item.id === 'control' && (
+                <svg viewBox="0 0 48 48" width="52" height="52" fill="none">
+                  <path d="M24 6l14 6v11c0 9.5-6 15.8-14 19-8-3.2-14-9.5-14-19V12l14-6Z" fill="rgba(255,255,255,0.9)" />
+                  <path d="M18.5 24.5l3.8 3.8 7.5-7.8" stroke="#6aa37a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              )}
+              {item.id === 'fast' && (
+                <svg viewBox="0 0 48 48" width="52" height="52" fill="none">
+                  <path d="M27 7L13 26h10l-2 15 14-19H25l2-15Z" fill="rgba(255,255,255,0.9)" stroke="rgba(255,255,255,0.95)" stroke-width="1.5" stroke-linejoin="round" />
+                </svg>
+              )}
+            </div>
+          </div>
+
+          <h3>{item.title}</h3>
+          <p>{item.description}</p>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

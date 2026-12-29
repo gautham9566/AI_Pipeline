@@ -1,0 +1,289 @@
+---
+import ProductIcon from '../common/ProductIcon.astro';
+
+const tabs = [
+  {
+    id: 'voice-agent',
+    label: 'Voice Agents',
+    pills: ['Live Console', 'Turn Detection', 'Streaming Audio', 'Interrupt Control', 'Transcripts'],
+    prompt: 'Start a real-time voice conversation with low-latency audio streaming',
+    sources: ['WebSocket Audio', 'LFM2.5 · 24B'],
+    steps: [
+      { tag: 'Mic', text: 'Capturing 16kHz audio stream via AudioWorklet' },
+      { tag: 'Model', text: 'Streaming real-time response with barge-in support' },
+      { tag: 'Transcript', text: 'Updating conversation log live with zero page lag' },
+    ],
+    resultTitle: 'Voice Agent Studio',
+    resultSub: 'Ready to launch right in your browser',
+    ctaLabel: 'Explore Voice Agents →',
+    ctaHref: '/products/voice-agent.html',
+  },
+  {
+    id: 'stt',
+    label: 'Speech to Text',
+    pills: ['Streaming', 'VAD', 'Multilingual', 'Low Bandwidth'],
+    prompt: 'Transcribe live microphone speech with fast endpoint detection',
+    sources: ['Audio Stream', 'Parakeet TDT'],
+    steps: [
+      { tag: 'Stream', text: 'Chunking audio frames over persistent connection' },
+      { tag: 'ASR', text: 'Decoding partial transcripts in real time' },
+      { tag: 'Output', text: 'Emitting punctuated final turn text' },
+    ],
+    resultTitle: 'Live Speech Transcript',
+    resultSub: 'Sub-second latency over mobile networks',
+    ctaLabel: 'Open Voice Agent →',
+    ctaHref: '/products/voice-agent.html',
+  },
+  {
+    id: 'tts',
+    label: 'Text to Speech',
+    pills: ['Expressive', 'Streaming PCM', 'Low Footprint', 'Barge-in Ready'],
+    prompt: 'Synthesise natural spoken replies as tokens stream in',
+    sources: ['Kokoro v1.0', 'PCM Playback'],
+    steps: [
+      { tag: 'Buffer', text: 'Splitting streamed sentences for instant first audio' },
+      { tag: 'Synth', text: 'Generating lightweight natural speech frames' },
+      { tag: 'Audio', text: 'Playing smoothly with instant stop on interrupt' },
+    ],
+    resultTitle: 'Streaming Audio Reply',
+    resultSub: 'Natural playback on low-end devices',
+    ctaLabel: 'Open Voice Agent →',
+    ctaHref: '/products/voice-agent.html',
+  },
+  {
+    id: 'agents',
+    label: 'Agents Platform',
+    pills: ['Tool Calling', 'Workflows', 'Memory', 'Routing'],
+    prompt: 'Orchestrate multi-step tasks across your microservices automatically',
+    sources: ['API Tools', 'Edge Router'],
+    steps: [
+      { tag: 'Plan', text: 'Selecting the right tool for the user request' },
+      { tag: 'Execute', text: 'Calling internal microservices over private network' },
+      { tag: 'Respond', text: 'Returning concise spoken or structured answers' },
+    ],
+    resultTitle: 'Workflow Result',
+    resultSub: 'Verified and ready for review',
+    ctaLabel: 'Explore Architecture →',
+    ctaHref: '#architecture',
+  },
+  {
+    id: 'docs',
+    label: 'Document AI',
+    pills: ['PDF Parse', 'Tables', 'Structured JSON', 'OCR'],
+    prompt: 'Extract clean structured fields from invoices and operational docs',
+    sources: ['Document Parser', 'Schema Check'],
+    steps: [
+      { tag: 'Ingest', text: 'Detecting layout blocks, headings, and tables' },
+      { tag: 'Extract', text: 'Mapping fields into validated JSON output' },
+      { tag: 'Ready', text: 'Indexing structured data for agent retrieval' },
+    ],
+    resultTitle: 'Parsed Document Output',
+    resultSub: 'Ready for downstream workflows',
+    ctaLabel: 'See Deployment Methods →',
+    ctaHref: '#methods',
+  },
+] as const;
+---
+
+<section class="section showcase-section" id="showcase">
+  <div class="container">
+    <div class="center-head">
+      <h2 class="display-h2">
+        The AI Platform<br />DevCorp Builds On
+      </h2>
+    </div>
+
+    <div class="showcase-aura">
+      <div class="showcase-window">
+        <div class="showcase-tabs" role="tablist" aria-label="Platform products">
+          {tabs.map((tab, i) => (
+            <button
+              type="button"
+              class="showcase-tab"
+              role="tab"
+              data-tab={tab.id}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              data-active={i === 0 ? 'true' : 'false'}
+            >
+              <ProductIcon name={tab.id} size={16} />
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div class="showcase-stage">
+          {tabs.map((tab, i) => (
+            <div class="showcase-panel" data-panel={tab.id} hidden={i !== 0}>
+              <div class="sub-pills">
+                {tab.pills.map((pill, j) => (
+                  <span class:list={['sub-pill', j === 0 && 'is-active']}>{pill}</span>
+                ))}
+              </div>
+
+              <div class="preview-card" data-demo-card>
+                <div class="preview-progress" aria-hidden="true">
+                  <div class="preview-progress-bar"></div>
+                </div>
+
+                <div class="preview-prompt">
+                  <p class="prompt-text">{tab.prompt}</p>
+                  <div class="prompt-meta">
+                    <span class="prompt-plus">+</span>
+                    <span>Using</span>
+                    {tab.sources.map((src) => (
+                      <span class="meta-chip">{src}</span>
+                    ))}
+                  </div>
+                </div>
+
+                <ul class="preview-steps">
+                  {tab.steps.map((step) => (
+                    <li>
+                      <span class="check-dot" aria-hidden="true">✓</span>
+                      <span class="step-chip">{step.tag}</span>
+                      <span class="step-text">{step.text}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div class="preview-result">
+                  <span class="result-icon">
+                    <ProductIcon name={tab.id} size={16} />
+                  </span>
+                  <div>
+                    <strong>{tab.resultTitle}</strong>
+                    <span>{tab.resultSub}</span>
+                  </div>
+                </div>
+
+                <div class="preview-controls">
+                  <button type="button" class="replay-btn" data-replay aria-label="Replay demo">↻ Replay</button>
+                </div>
+              </div>
+
+              <div class="showcase-cta">
+                <a class="btn btn-secondary btn-sm" href={tab.ctaHref}>{tab.ctaLabel}</a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script is:inline>
+  (function () {
+    const tabs = Array.from(document.querySelectorAll('.showcase-tab'));
+    const panels = Array.from(document.querySelectorAll('.showcase-panel'));
+    if (!tabs.length) return;
+
+    const reduceMotion =
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.documentElement.getAttribute('data-fx') === 'static';
+
+    let timers = [];
+    let currentCard = null;
+
+    function clearTimers() {
+      for (const id of timers) clearTimeout(id);
+      timers = [];
+    }
+
+    function later(fn, ms) {
+      timers.push(setTimeout(fn, ms));
+    }
+
+    function playDemo(card) {
+      clearTimers();
+      currentCard = card;
+      if (!card) return;
+
+      const prompt = card.querySelector('.preview-prompt');
+      const steps = Array.from(card.querySelectorAll('.preview-steps li'));
+      const result = card.querySelector('.preview-result');
+
+      if (reduceMotion) {
+        card.classList.remove('is-animating', 'is-playing');
+        return;
+      }
+
+      // Reset to frame 0
+      card.classList.remove('is-playing');
+      card.classList.add('is-animating');
+      prompt.classList.remove('is-in');
+      result.classList.remove('is-in');
+      for (const s of steps) {
+        s.classList.remove('is-in', 'is-working', 'is-done');
+      }
+
+      // Force reflow so the progress bar restarts cleanly
+      void card.offsetWidth;
+      card.classList.add('is-playing');
+
+      // Frame 1: Prompt fades in
+      later(() => prompt.classList.add('is-in'), 120);
+
+      // Frame 2-4: Steps appear with spinner then check off one by one
+      steps.forEach((step, idx) => {
+        const start = 900 + idx * 1250;
+        later(() => step.classList.add('is-in', 'is-working'), start);
+        later(() => {
+          step.classList.remove('is-working');
+          step.classList.add('is-done');
+        }, start + 850);
+      });
+
+      // Frame 5: Final result card slides in
+      later(() => result.classList.add('is-in'), 900 + steps.length * 1250 + 150);
+
+      // Loop cleanly after a brief pause
+      later(() => {
+        if (currentCard === card) playDemo(card);
+      }, 7200);
+    }
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        const id = tab.getAttribute('data-tab');
+        for (const t of tabs) {
+          const active = t === tab;
+          t.setAttribute('data-active', String(active));
+          t.setAttribute('aria-selected', String(active));
+        }
+        let activePanel = null;
+        for (const p of panels) {
+          const match = p.getAttribute('data-panel') === id;
+          p.hidden = !match;
+          if (match) activePanel = p;
+        }
+        if (activePanel) playDemo(activePanel.querySelector('[data-demo-card]'));
+      });
+    }
+
+    for (const btn of document.querySelectorAll('[data-replay]')) {
+      btn.addEventListener('click', () => {
+        playDemo(btn.closest('[data-demo-card]'));
+      });
+    }
+
+    // Start playing only when the showcase scrolls into view
+    const firstCard = panels[0]?.querySelector('[data-demo-card]');
+    if ('IntersectionObserver' in window && firstCard) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting && !currentCard) {
+              playDemo(firstCard);
+              observer.disconnect();
+            }
+          }
+        },
+        { threshold: 0.25 }
+      );
+      observer.observe(firstCard);
+    } else if (firstCard) {
+      playDemo(firstCard);
+    }
+  })();
+</script>

@@ -1,8 +1,19 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import VoicePage from '../components/voice/VoicePage.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/home.css';
+import Hero from '../components/home/Hero.astro';
+import PlatformSection from '../components/home/PlatformSection.astro';
+import FeatureCardsSection from '../components/home/FeatureCardsSection.astro';
+import PipelineBanner from '../components/home/PipelineBanner.astro';
+import MethodsSection from '../components/home/MethodsSection.astro';
 ---
 
-<Layout title="DevCorp">
-  <VoicePage />
-</Layout>
+<BaseLayout title="DevCorp — Custom Voice & AI Platform">
+  <main>
+    <Hero />
+    <PlatformSection />
+    <FeatureCardsSection />
+    <PipelineBanner />
+    <MethodsSection />
+  </main>
+</BaseLayout>
