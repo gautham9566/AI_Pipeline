@@ -1,20 +1,15 @@
 ---
+import StudioLink from '../common/StudioLink.astro';
+import Brand from './Brand.astro';
 import { PRODUCTS, NAV_LINKS } from '../../data/products';
 import ProductIcon from './ProductIcon.astro';
 ---
 
 <header class="site-header">
   <div class="header-inner">
-    <a class="brand" href="/" aria-label="DevCorp Home">
-      <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
-        <rect x="1" y="1" width="34" height="34" rx="10" fill="#123c36"></rect>
-        <path d="M9 21c3-9 6-9 9-3s5 7 9-3" fill="none" stroke="#a8e9a5" stroke-width="2.4" stroke-linecap="round"></path>
-        <circle cx="27" cy="15" r="2" fill="#e0f6d1"></circle>
-      </svg>
-      <span class="brand-wordmark">devcorp</span>
-    </a>
+    <Brand />
 
-    <nav class="nav" aria-label="Main navigation">
+    <nav class="nav" id="navigation" aria-label="Main navigation">
       <details class="nav-dropdown">
         <summary>
           Products
@@ -22,11 +17,11 @@ import ProductIcon from './ProductIcon.astro';
             <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
           </svg>
         </summary>
-        <div class="dropdown-menu" role="menu">
+        <div class="dropdown-menu">
           <div class="dropdown-heading">PRODUCTS</div>
           <div class="dropdown-grid">
             {PRODUCTS.map((product) => (
-              <a class="dropdown-item" href={product.href} role="menuitem">
+              <a class="dropdown-item" href={product.href}>
                 <span class:list={['menu-icon-tile', `ic-${product.iconColor}`]}>
                   <ProductIcon name={product.id} size={20} />
                 </span>
@@ -46,7 +41,8 @@ import ProductIcon from './ProductIcon.astro';
     </nav>
 
     <div class="header-actions">
-      <a class="btn btn-primary btn-sm" href="/products/voice-agent.html">Try Voice Agent</a>
+      <StudioLink compact>Open studio</StudioLink>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><span></span><span></span></button>
     </div>
   </div>
 </header>
@@ -54,7 +50,33 @@ import ProductIcon from './ProductIcon.astro';
 <script is:inline>
   (function () {
     const dd = document.querySelector('.nav-dropdown');
-    if (!dd) return;
+
+    const toggle = document.querySelector('.menu-toggle');
+    const nav = document.querySelector('.nav');
+    function setMenu(open) {
+      toggle.setAttribute('aria-expanded', String(open));
+      nav.classList.toggle('expanded', open);
+      if (!open) dd.open = false;
+    }
+    toggle.addEventListener('click', () => {
+      setMenu(!nav.classList.contains('expanded'));
+      if (nav.classList.contains('expanded')) dd.querySelector('summary').focus();
+    });
+    document.addEventListener('click', event => {
+      if (event.target.closest('.nav a') || !event.target.closest('.site-header')) setMenu(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (dd.open) {
+        dd.open = false;
+        dd.querySelector('summary').focus();
+      } else if (nav.classList.contains('expanded')) {
+        setMenu(false);
+        toggle.focus();
+      }
+    });
+    const mobile = matchMedia('(max-width: 860px)');
+    mobile.addEventListener('change', () => setMenu(false));
     let closeTimer;
 
     function openMenu() {
@@ -71,18 +93,19 @@ import ProductIcon from './ProductIcon.astro';
 
     // Open automatically on hover (desktop pointer)
     dd.addEventListener('pointerenter', (e) => {
-      if (e.pointerType === 'mouse') openMenu();
+      if (!mobile.matches && e.pointerType === 'mouse') openMenu();
     });
     dd.addEventListener('pointerleave', (e) => {
-      if (e.pointerType === 'mouse') scheduleClose();
+      if (!mobile.matches && e.pointerType === 'mouse') scheduleClose();
     });
 
-    // Keep click outside & Escape working cleanly
+    // Keep a mouse click from closing the menu just opened by hover.
+    dd.querySelector("summary").addEventListener("click", event => {
+      if (!mobile.matches && event.detail && dd.open && matchMedia("(hover: hover)").matches) event.preventDefault();
+    });
     document.addEventListener('click', (e) => {
       if (dd.open && !dd.contains(e.target)) dd.open = false;
     });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && dd.open) dd.open = false;
-    });
+
   })();
 </script>

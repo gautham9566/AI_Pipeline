@@ -25,7 +25,7 @@ export const PRODUCTS: ProductItem[] = [
     tagline: 'Streaming transcription',
     description:
       'Low-latency speech recognition tuned for crisp turn detection and accurate transcripts over slow connections.',
-    href: '/#showcase',
+    href: '/#stt',
     status: 'soon',
     iconColor: 'green',
   },
@@ -35,7 +35,7 @@ export const PRODUCTS: ProductItem[] = [
     tagline: 'Natural voice synthesis',
     description:
       'Expressive, lightweight voice synthesis streamed directly to the browser without heavy client payloads.',
-    href: '/#showcase',
+    href: '/#tts',
     status: 'soon',
     iconColor: 'orange',
   },
@@ -45,7 +45,7 @@ export const PRODUCTS: ProductItem[] = [
     tagline: 'AI for Work',
     description:
       'Connect business context, tools, and workflows so teams can automate decisions and actions faster.',
-    href: '/#showcase',
+    href: '/#agents',
     status: 'soon',
     iconColor: 'green',
   },
@@ -65,7 +65,7 @@ export const PRODUCTS: ProductItem[] = [
     tagline: 'Digitise and extract docs',
     description:
       'Parse structured and unstructured documents into clean machine-readable JSON for downstream agents.',
-    href: '/#showcase',
+    href: '/#docs',
     status: 'soon',
     iconColor: 'orange',
   },

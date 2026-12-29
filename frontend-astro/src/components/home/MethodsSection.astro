@@ -1,15 +1,16 @@
 ---
+import StudioLink from '../common/StudioLink.astro';
 const methods = [
   {
     num: '01',
-    title: 'Modular Microservices',
+    title: 'Modular microservices',
     what: 'Each product folder ships its own multi-stage Docker image. Pushing to GitHub rebuilds and restarts only the changed service.',
     bestFor: 'Fast, independent iteration across voice, frontend, and proxy services without downtime.',
     warm: true,
   },
   {
     num: '02',
-    title: 'Zero-JS Edge Delivery',
+    title: 'Static edge delivery',
     what: 'Astro compiles static HTML shells served through Nginx with gzip compression, immutable asset caching, and automatic Caddy HTTPS.',
     bestFor: 'Instant first paint on slow mobile connections and lag-free interaction on low-end devices.',
     warm: false,
@@ -22,8 +23,7 @@ const methods = [
     <div class="center-head">
       <h2 class="display-h2">Deployment methods</h2>
       <p class="center-sub">
-        We select the lightest runtime and delivery strategy for each service based on latency,
-        bandwidth, and hardware constraints.
+        Update individual services and deliver a lightweight interface to every device.
       </p>
     </div>
 
@@ -59,4 +59,8 @@ const methods = [
       ))}
     </div>
   </div>
+    <div class="closing">
+      <h2 class="display-h2">Hear it for yourself.</h2>
+      <StudioLink>Open voice studio</StudioLink>
+    </div>
 </section>

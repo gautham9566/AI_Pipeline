@@ -1,7 +1,7 @@
 /* Voice Agent Studio page styles (scoped under .voice-shell so they never leak to other pages) */
 .voice-shell {
-  background: #f5f5ee;
-  color: #19352f;
+  background: url(/horizon.webp) center bottom / 100% 100% no-repeat;
+  color: #191b32;
   padding: 36px 0 56px;
 }
 
@@ -29,7 +29,7 @@
 }
 
 .voice-shell .console {
-  background: #102f2c;
+  background: #1c203b;
   color: white;
   text-align: center;
   padding: 48px 20px;
@@ -45,15 +45,14 @@
 }
 
 .voice-shell #tip {
-  height: 3em;
-  overflow: auto;
+  min-height: 3.2em;
   overflow-wrap: anywhere;
   width: 100%;
 }
 
 .voice-shell .console small,
 .voice-shell .console p {
-  color: #bdd2ca;
+  color: #d0d5ee;
 }
 
 .voice-shell canvas {
@@ -64,19 +63,20 @@
 .voice-shell h1,
 .voice-shell h2 {
   letter-spacing: -0.045em;
-  font-weight: 550;
+  font-family: var(--font-display);
+  font-weight: 400;
   margin: 0 0 14px;
 }
 
 .voice-shell h1 { font-size: clamp(32px, 4vw, 46px); }
-.voice-shell h2 { font-size: 22px; }
+.voice-shell h2 { font-size: 32px; }
 .voice-shell .row h2 { margin: 0; }
-.voice-shell p { color: #65766e; margin: 0 0 28px; }
+.voice-shell p { color: #626378; margin: 0 0 28px; }
 
 .voice-shell button {
   border: none;
-  border-radius: 32px;
-  background: #baefa6;
+  border-radius: 15px;
+  background: #fff8ec;
   color: #17312c;
   font: 600 15px var(--font-sans);
   cursor: pointer;
@@ -115,7 +115,7 @@
 
 .voice-shell article small {
   display: block;
-  color: #147761;
+  color: #4653b6;
   font-weight: bold;
   margin-bottom: 6px;
 }
@@ -141,3 +141,10 @@
   .voice-shell .console { padding: 24px 10px; }
   .voice-shell #messages { height: 320px; }
 }
+
+.studio-title { width: min(1140px,92%); margin: 0 auto 24px; font-size: 15px; font-weight: 600; }
+.studio-title .signal { width: 10px; height: 10px; border-radius: 50%; background: #f47743; margin-right: 6px; }
+.voice-shell section { box-shadow: 0 12px 45px #22203f12; border-color: #28284114; }
+.voice-shell .console { background: radial-gradient(ellipse at 50% 30%,#373c64,#191c36 72%); }
+.voice-shell .console button { margin: 4px; }
+.voice-shell .transcript { background: #ffffffed; }

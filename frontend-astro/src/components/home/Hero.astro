@@ -1,23 +1,14 @@
+---
+import StudioLink from '../common/StudioLink.astro';
+---
 <section class="hero">
-  <div class="container hero-inner">
-    <svg class="flourish" viewBox="0 0 120 20" width="92" height="16" aria-hidden="true">
-      <path d="M4 10c14 0 18-7 28-7 6 0 9 3 9 7s-3 7-9 7c-5 0-8-2-8-5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
-      <path d="M116 10c-14 0-18-7-28-7-6 0-9 3-9 7s3 7 9 7c5 0 8-2 8-5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
-      <circle cx="60" cy="10" r="2" fill="currentColor" />
-    </svg>
-
-    <h1 class="display-h1">
-      Custom voice AI
-      <span class="heading-muted">built for your stack</span>
-    </h1>
-
-    <p class="hero-sub">
-      DevCorp manages real-time voice agents, streaming speech pipelines, and edge HTTPS
-      delivery on fast, lightweight infrastructure.
-    </p>
-
+  <div class="container">
+    <div class="eyebrow"><span class="signal" aria-hidden="true"></span> DevCorp Voice Platform</div>
+    <h1>Voice AI for<br /><em>real conversations.</em></h1>
+    <p>Build voice agents that listen, respond, and adapt as you speak, even on slow connections.</p>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="/products/voice-agent.html">Try Voice Agent</a>
+      <StudioLink>Try voice agent</StudioLink>
+      <a class="btn btn-secondary" href="#showcase">Explore platform <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M8 2v12m-5-5 5 5 5-5"/></svg></a>
     </div>
   </div>
 </section>

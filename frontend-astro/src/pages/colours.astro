@@ -5,13 +5,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 <BaseLayout title="Voice animation colours · DevCorp">
   <style slot="head" is:global>
     .colours-main { width: min(1000px, 92%); margin: 40px auto 64px; }
-    .colours-main h1 { font-size: 34px; letter-spacing: -0.03em; margin-bottom: 10px; }
+    .colours-main h1 { font: 400 clamp(40px,6vw,66px)/1.1 var(--font-display); letter-spacing: -0.03em; margin-bottom: 10px; }
     .colours-main > p { color: var(--tx-tertiary); margin-bottom: 28px; }
     .samples { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-    .sample { background: #102f2c; color: white; text-align: center; padding: 12px 18px 20px; border-radius: 20px; }
+    .sample { background: radial-gradient(ellipse at 50% 30%,#373c64,#191c36 72%); color: white; text-align: center; padding: 12px 18px 20px; border-radius: 20px; }
     .sample canvas { width: 100%; height: auto; display: block; }
     .sample strong { font-size: 17px; }
-    .sample p { color: #bdd2ca; margin: 4px 0 0; font-size: 14px; }
+    .sample p { color: #d0d5ee; margin: 4px 0 0; font-size: 14px; }
   </style>
 
   <main class="colours-main">

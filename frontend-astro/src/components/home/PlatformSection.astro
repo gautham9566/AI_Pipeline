@@ -1,174 +1,78 @@
 ---
 import ProductIcon from '../common/ProductIcon.astro';
+import { PRODUCTS } from '../../data/products';
 
-const tabs = [
-  {
-    id: 'voice-agent',
-    label: 'Voice Agents',
-    pills: ['Live Console', 'Turn Detection', 'Streaming Audio', 'Interrupt Control', 'Transcripts'],
-    prompt: 'Start a real-time voice conversation with low-latency audio streaming',
-    sources: ['WebSocket Audio', 'LFM2.5 · 24B'],
-    steps: [
-      { tag: 'Mic', text: 'Capturing 16kHz audio stream via AudioWorklet' },
-      { tag: 'Model', text: 'Streaming real-time response with barge-in support' },
-      { tag: 'Transcript', text: 'Updating conversation log live with zero page lag' },
-    ],
-    resultTitle: 'Voice Agent Studio',
-    resultSub: 'Ready to launch right in your browser',
-    ctaLabel: 'Explore Voice Agents →',
-    ctaHref: '/products/voice-agent.html',
+const previews = {
+  'voice-agent': {
+    title: 'Talk naturally, even when you interrupt.',
+    body: 'Speak directly in your browser. Follow the live transcript, cut in mid-reply, or pick up where you left off.',
+    sample: ['You', 'How long is the train to Pune?', 'Voice agent', 'From Mumbai, it usually takes three to four hours.'],
   },
-  {
-    id: 'stt',
-    label: 'Speech to Text',
-    pills: ['Streaming', 'VAD', 'Multilingual', 'Low Bandwidth'],
-    prompt: 'Transcribe live microphone speech with fast endpoint detection',
-    sources: ['Audio Stream', 'Parakeet TDT'],
-    steps: [
-      { tag: 'Stream', text: 'Chunking audio frames over persistent connection' },
-      { tag: 'ASR', text: 'Decoding partial transcripts in real time' },
-      { tag: 'Output', text: 'Emitting punctuated final turn text' },
-    ],
-    resultTitle: 'Live Speech Transcript',
-    resultSub: 'Sub-second latency over mobile networks',
-    ctaLabel: 'Open Voice Agent →',
-    ctaHref: '/products/voice-agent.html',
+  stt: {
+    title: 'Follow speech as it happens.',
+    body: 'See a partial transcript while someone speaks. When they pause, the service turns the last phrase into a complete sentence.',
+    sample: ['Listening', 'move the review to friday at', 'Transcript', 'Move the review to Friday at 10 AM.'],
   },
-  {
-    id: 'tts',
-    label: 'Text to Speech',
-    pills: ['Expressive', 'Streaming PCM', 'Low Footprint', 'Barge-in Ready'],
-    prompt: 'Synthesise natural spoken replies as tokens stream in',
-    sources: ['Kokoro v1.0', 'PCM Playback'],
-    steps: [
-      { tag: 'Buffer', text: 'Splitting streamed sentences for instant first audio' },
-      { tag: 'Synth', text: 'Generating lightweight natural speech frames' },
-      { tag: 'Audio', text: 'Playing smoothly with instant stop on interrupt' },
-    ],
-    resultTitle: 'Streaming Audio Reply',
-    resultSub: 'Natural playback on low-end devices',
-    ctaLabel: 'Open Voice Agent →',
-    ctaHref: '/products/voice-agent.html',
+  tts: {
+    title: 'Give written replies a voice.',
+    body: 'Start playing the first sentence while the next one is still being generated. Playback stops when the listener interrupts.',
+    sample: ['Source text', 'Your order will arrive by 5 PM.', 'Spoken as', 'Your order will arrive by five this evening.'],
   },
-  {
-    id: 'agents',
-    label: 'Agents Platform',
-    pills: ['Tool Calling', 'Workflows', 'Memory', 'Routing'],
-    prompt: 'Orchestrate multi-step tasks across your microservices automatically',
-    sources: ['API Tools', 'Edge Router'],
-    steps: [
-      { tag: 'Plan', text: 'Selecting the right tool for the user request' },
-      { tag: 'Execute', text: 'Calling internal microservices over private network' },
-      { tag: 'Respond', text: 'Returning concise spoken or structured answers' },
-    ],
-    resultTitle: 'Workflow Result',
-    resultSub: 'Verified and ready for review',
-    ctaLabel: 'Explore Architecture →',
-    ctaHref: '#architecture',
+  agents: {
+    title: 'Connect conversations to tools.',
+    body: 'Turn spoken requests into tasks. An agent selects a connected service and brings the result back into the conversation.',
+    sample: ['Request', 'When is my next free hour?', 'Calendar response', 'You have an opening from 2 to 3 PM today.'],
   },
-  {
-    id: 'docs',
-    label: 'Document AI',
-    pills: ['PDF Parse', 'Tables', 'Structured JSON', 'OCR'],
-    prompt: 'Extract clean structured fields from invoices and operational docs',
-    sources: ['Document Parser', 'Schema Check'],
-    steps: [
-      { tag: 'Ingest', text: 'Detecting layout blocks, headings, and tables' },
-      { tag: 'Extract', text: 'Mapping fields into validated JSON output' },
-      { tag: 'Ready', text: 'Indexing structured data for agent retrieval' },
-    ],
-    resultTitle: 'Parsed Document Output',
-    resultSub: 'Ready for downstream workflows',
-    ctaLabel: 'See Deployment Methods →',
-    ctaHref: '#methods',
+  docs: {
+    title: 'Find answers in documents.',
+    body: 'Read fields from scans, PDFs, and tables, then pass the structured data to an agent or another service.',
+    sample: ['Invoice excerpt', 'Invoice 1094 · Balance due ₹4,800', 'Extracted fields', '{ "invoice": 1094, "balance": 4800, "currency": "INR" }'],
   },
-] as const;
+};
+const tabs = PRODUCTS.flatMap(product => {
+  if (product.id === 'edge') return [];
+  return [{ ...product, ...previews[product.id] }];
+});
+const bars = Array.from({ length: 89 }, (_, i) =>
+  Math.round(3 + 50 * Math.abs(Math.sin(i * .37) * Math.cos(i * .11) * Math.sin(i * 1.2))));
 ---
-
 <section class="section showcase-section" id="showcase">
   <div class="container">
-    <div class="center-head">
-      <h2 class="display-h2">
-        The AI Platform<br />DevCorp Builds On
-      </h2>
+    <h2 class="display-h2">Explore the platform</h2>
+    <div class="showcase-tabs" role="tablist" aria-label="Platform products">
+      {tabs.map((tab, i) => (
+        <button type="button" role="tab" class="showcase-tab" id={'tab-' + tab.id}
+          aria-controls={'panel-' + tab.id} aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1} data-tab={tab.id}>
+          <ProductIcon name={tab.id} size={19} />
+          <span>{tab.name}</span>
+        </button>
+      ))}
     </div>
-
-    <div class="showcase-aura">
-      <div class="showcase-window">
-        <div class="showcase-tabs" role="tablist" aria-label="Platform products">
-          {tabs.map((tab, i) => (
-            <button
-              type="button"
-              class="showcase-tab"
-              role="tab"
-              data-tab={tab.id}
-              aria-selected={i === 0 ? 'true' : 'false'}
-              data-active={i === 0 ? 'true' : 'false'}
-            >
-              <ProductIcon name={tab.id} size={16} />
-              <span>{tab.label}</span>
-            </button>
-          ))}
+    {tabs.map((tab, i) => (
+      <div class="showcase-panel" role="tabpanel" id={'panel-' + tab.id}
+        aria-labelledby={'tab-' + tab.id} data-panel={tab.id} hidden={i !== 0}>
+        <div class="product-copy">
+          {tab.status === 'soon' && <small>Coming soon</small>}
+          <h3>{tab.title}</h3>
+          <p>{tab.body}</p>
+          <a href={i < 3 ? '/products/voice-agent.html' : i === 3 ? '#architecture' : '#methods'}>
+            {i < 3 ? 'Open voice studio' : i === 3 ? 'Explore architecture' : 'View deployment methods'} <span aria-hidden="true">→</span>
+          </a>
         </div>
-
-        <div class="showcase-stage">
-          {tabs.map((tab, i) => (
-            <div class="showcase-panel" data-panel={tab.id} hidden={i !== 0}>
-              <div class="sub-pills">
-                {tab.pills.map((pill, j) => (
-                  <span class:list={['sub-pill', j === 0 && 'is-active']}>{pill}</span>
-                ))}
-              </div>
-
-              <div class="preview-card" data-demo-card>
-                <div class="preview-progress" aria-hidden="true">
-                  <div class="preview-progress-bar"></div>
-                </div>
-
-                <div class="preview-prompt">
-                  <p class="prompt-text">{tab.prompt}</p>
-                  <div class="prompt-meta">
-                    <span class="prompt-plus">+</span>
-                    <span>Using</span>
-                    {tab.sources.map((src) => (
-                      <span class="meta-chip">{src}</span>
-                    ))}
-                  </div>
-                </div>
-
-                <ul class="preview-steps">
-                  {tab.steps.map((step) => (
-                    <li>
-                      <span class="check-dot" aria-hidden="true">✓</span>
-                      <span class="step-chip">{step.tag}</span>
-                      <span class="step-text">{step.text}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div class="preview-result">
-                  <span class="result-icon">
-                    <ProductIcon name={tab.id} size={16} />
-                  </span>
-                  <div>
-                    <strong>{tab.resultTitle}</strong>
-                    <span>{tab.resultSub}</span>
-                  </div>
-                </div>
-
-                <div class="preview-controls">
-                  <button type="button" class="replay-btn" data-replay aria-label="Replay demo">↻ Replay</button>
-                </div>
-              </div>
-
-              <div class="showcase-cta">
-                <a class="btn btn-secondary btn-sm" href={tab.ctaHref}>{tab.ctaLabel}</a>
-              </div>
-            </div>
-          ))}
+        <div class="sample">
+          <div class="sample-header">
+            <strong>Example</strong>
+            <button type="button" data-replay aria-label="Replay demo">↻ Replay</button>
+          </div>
+          <div class="sample-input"><small>{tab.sample[0]}</small><p>{tab.sample[1]}</p></div>
+          <div class="sample-wave" aria-hidden="true">
+            {bars.map((height, index) => <i style={'height:'+height+'px;animation-delay:'+index*16+'ms'}></i>)}
+          </div>
+          <div class="sample-output"><small>{tab.sample[2]}</small><p>{tab.sample[3]}</p></div>
         </div>
       </div>
-    </div>
+    ))}
   </div>
 </section>
 
@@ -176,114 +80,53 @@ const tabs = [
   (function () {
     const tabs = Array.from(document.querySelectorAll('.showcase-tab'));
     const panels = Array.from(document.querySelectorAll('.showcase-panel'));
-    if (!tabs.length) return;
 
-    const reduceMotion =
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      document.documentElement.getAttribute('data-fx') === 'static';
-
-    let timers = [];
-    let currentCard = null;
-
-    function clearTimers() {
-      for (const id of timers) clearTimeout(id);
-      timers = [];
-    }
-
-    function later(fn, ms) {
-      timers.push(setTimeout(fn, ms));
-    }
-
-    function playDemo(card) {
-      clearTimers();
-      currentCard = card;
-      if (!card) return;
-
-      const prompt = card.querySelector('.preview-prompt');
-      const steps = Array.from(card.querySelectorAll('.preview-steps li'));
-      const result = card.querySelector('.preview-result');
-
-      if (reduceMotion) {
-        card.classList.remove('is-animating', 'is-playing');
-        return;
-      }
-
-      // Reset to frame 0
-      card.classList.remove('is-playing');
-      card.classList.add('is-animating');
-      prompt.classList.remove('is-in');
-      result.classList.remove('is-in');
-      for (const s of steps) {
-        s.classList.remove('is-in', 'is-working', 'is-done');
-      }
-
-      // Force reflow so the progress bar restarts cleanly
-      void card.offsetWidth;
-      card.classList.add('is-playing');
-
-      // Frame 1: Prompt fades in
-      later(() => prompt.classList.add('is-in'), 120);
-
-      // Frame 2-4: Steps appear with spinner then check off one by one
-      steps.forEach((step, idx) => {
-        const start = 900 + idx * 1250;
-        later(() => step.classList.add('is-in', 'is-working'), start);
-        later(() => {
-          step.classList.remove('is-working');
-          step.classList.add('is-done');
-        }, start + 850);
-      });
-
-      // Frame 5: Final result card slides in
-      later(() => result.classList.add('is-in'), 900 + steps.length * 1250 + 150);
-
-      // Loop cleanly after a brief pause
-      later(() => {
-        if (currentCard === card) playDemo(card);
-      }, 7200);
+    function replay(sample) {
+      sample.classList.remove('playing');
+      void sample.offsetWidth;
+      sample.classList.add('playing');
     }
 
     for (const tab of tabs) {
+      tab.addEventListener('keydown', event => {
+        const index = tabs.indexOf(tab);
+        const positions = {
+          ArrowRight: (index + 1) % tabs.length,
+          ArrowLeft: (index + tabs.length - 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1,
+        };
+        if (!(event.key in positions)) return;
+        event.preventDefault();
+        const next = tabs[positions[event.key]];
+        next.focus();
+        next.click();
+      });
       tab.addEventListener('click', () => {
-        const id = tab.getAttribute('data-tab');
-        for (const t of tabs) {
-          const active = t === tab;
-          t.setAttribute('data-active', String(active));
-          t.setAttribute('aria-selected', String(active));
+        for (const item of tabs) {
+          item.tabIndex = item === tab ? 0 : -1;
+          item.setAttribute('aria-selected', String(item === tab));
         }
-        let activePanel = null;
-        for (const p of panels) {
-          const match = p.getAttribute('data-panel') === id;
-          p.hidden = !match;
-          if (match) activePanel = p;
+        for (const panel of panels) {
+          panel.hidden = panel.dataset.panel !== tab.dataset.tab;
+          if (!panel.hidden) replay(panel.querySelector('.sample'));
         }
-        if (activePanel) playDemo(activePanel.querySelector('[data-demo-card]'));
       });
     }
-
-    for (const btn of document.querySelectorAll('[data-replay]')) {
-      btn.addEventListener('click', () => {
-        playDemo(btn.closest('[data-demo-card]'));
-      });
+    for (const button of document.querySelectorAll('[data-replay]')) {
+      button.addEventListener('click', () => replay(button.closest('.sample')));
     }
-
-    // Start playing only when the showcase scrolls into view
-    const firstCard = panels[0]?.querySelector('[data-demo-card]');
-    if ('IntersectionObserver' in window && firstCard) {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting && !currentCard) {
-              playDemo(firstCard);
-              observer.disconnect();
-            }
-          }
-        },
-        { threshold: 0.25 }
-      );
-      observer.observe(firstCard);
-    } else if (firstCard) {
-      playDemo(firstCard);
+    function selectProduct() {
+      const target = tabs.find(tab => location.hash === '#' + tab.dataset.tab);
+      if (!target) return;
+      target.click();
+      document.getElementById('showcase').scrollIntoView();
     }
+    window.addEventListener('hashchange', selectProduct);
+    document.addEventListener('click', event => {
+      const link = event.target.closest('a');
+      if (link && link.href === location.href && link.hash) selectProduct();
+    });
+    selectProduct();
   })();
 </script>

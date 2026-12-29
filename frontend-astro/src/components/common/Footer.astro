@@ -1,19 +1,13 @@
 ---
+import Brand from './Brand.astro';
 import { PRODUCTS, NAV_LINKS } from '../../data/products';
 ---
 
 <footer class="site-footer">
   <div class="container footer-inner">
     <div class="footer-brand">
-      <a class="brand" href="/" aria-label="DevCorp Home">
-        <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
-          <rect x="1" y="1" width="34" height="34" rx="10" fill="#123c36"></rect>
-          <path d="M9 21c3-9 6-9 9-3s5 7 9-3" fill="none" stroke="#a8e9a5" stroke-width="2.4" stroke-linecap="round"></path>
-          <circle cx="27" cy="15" r="2" fill="#e0f6d1"></circle>
-        </svg>
-        <span class="brand-wordmark">devcorp</span>
-      </a>
-      <p>Full-stack voice AI engineered for low latency and low bandwidth.</p>
+      <Brand />
+      <p>Real-time voice AI for the web.</p>
     </div>
 
     <div class="footer-links">
@@ -34,4 +28,5 @@ import { PRODUCTS, NAV_LINKS } from '../../data/products';
   <div class="container footer-bottom">
     <span>© {new Date().getFullYear()} DevCorp.</span>
   </div>
+  <div class="footer-art" aria-hidden="true">devcorp</div>
 </footer>
