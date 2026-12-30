@@ -15,17 +15,22 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
       - name: Build voice image
-        run: docker build -t devcorp-voice-check ./voice-transcription
-      - name: Generate synthetic speech
+        uses: docker/build-push-action@v6
+        with:
+          context: ./voice-transcription
+          load: true
+          tags: devcorp-voice-check:latest
+          cache-from: type=gha,scope=voice-validation
+          cache-to: type=gha,mode=max,scope=voice-validation
+      - name: Prepare synthetic speech fixtures
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq espeak-ng ffmpeg
+          sudo apt-get install -y -qq ffmpeg
           mkdir -p "$RUNNER_TEMP/voice-fixtures"
-          espeak-ng -v en-us -w "$RUNNER_TEMP/voice-fixtures/en.wav" 'Hello, this is a voice transcription test.'
-          espeak-ng -v hi -w "$RUNNER_TEMP/voice-fixtures/hi.wav" 'namaste aap kaise hain'
-          ffmpeg -loglevel error -i "$RUNNER_TEMP/voice-fixtures/en.wav" -ar 48000 -ac 1 -f s16le "$RUNNER_TEMP/voice-fixtures/english.pcm"
-          ffmpeg -loglevel error -i "$RUNNER_TEMP/voice-fixtures/hi.wav" -ar 48000 -ac 1 -f s16le "$RUNNER_TEMP/voice-fixtures/hindi.pcm"
+          ffmpeg -loglevel error -i voice-transcription/tests/fixtures/english.flac -ar 48000 -ac 1 -f s16le "$RUNNER_TEMP/voice-fixtures/english.pcm"
+          ffmpeg -loglevel error -i voice-transcription/tests/fixtures/hindi.flac -ar 48000 -ac 1 -f s16le "$RUNNER_TEMP/voice-fixtures/hindi.pcm"
           cp voice-transcription/linux_smoke.py "$RUNNER_TEMP/voice-fixtures/"
       - name: Test Linux runtime and public TinyASR
         run: |

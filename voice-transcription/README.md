@@ -10,7 +10,13 @@ Choose M3C or TinyASR in the UI. TinyASR detects a language per utterance and sw
 
 `GET /health` reports readiness, language and whether the single session is active. `/voice` accepts binary 20 ms frames of 48 kHz mono PCM16 (1920 bytes), sent at real-time speed, including silence. The service emits `Ready`, `Listening`, `Transcript`, and `Error` JSON events. Send `{"type":"interrupt"}` to invalidate pending results. Set `VOICE_ALLOWED_ORIGINS` to comma-separated exact origins for a separately hosted browser. Origin checks are not authentication; use authentication and TLS before public deployment.
 
-The existing frontend was not changed and uses a different status and event contract. Connecting it to this service requires separate frontend integration.
+The DevCorp voice page connects to this service through the `/health` and `/voice` routes.
+
+## Linux container
+
+The Docker builder compiles the M3 native C API and TinyLID into `native/libtinyasr.so`. The runtime image downloads the original packs and the private M3C files into the persistent model volume, verifies the pinned SHA-256 values, and then starts the service. It needs a Hugging Face fine-grained token with read-only access to `Gautham9566/TinyASR-M3C-FP32` as `HF_TOKEN`; do not commit the token or model weights. The GitHub deployment workflow reads the `M3C_HF_TOKEN` Actions secret and installs it on the server as `~/app/.env.hf` with owner-only permissions. Docker administrators can still inspect container environment variables.
+
+The Linux validation workflow builds the image and exercises the native runtime and both recognizers with synthetic audio before production deployment. M3C uses its paired `.tzf`, `.mdyn`, and metadata; loading only the `.tzf` omits its dynamic weights.
 
 ## Test
 
