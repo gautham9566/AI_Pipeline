@@ -3,6 +3,7 @@ import os
 import threading
 import tempfile
 import wave
+import sys
 from pathlib import Path
 from collections import deque
 from time import perf_counter
@@ -72,7 +73,8 @@ class Speech:
         else:
             self.vad_path = vad
             self.threads = int(os.getenv("TINYASR_THREADS", "4"))
-            self.detector = LanguageDetector(Path(__file__).parent / 'native' / 'tinylid.dll',
+            library = 'tinylid.dll' if sys.platform == 'win32' else 'libtinyasr.so'
+            self.detector = LanguageDetector(Path(__file__).parent / 'native' / library,
                                              ROOT / 'tinylid.bin', vad, self.threads)
             self.asr = None
 

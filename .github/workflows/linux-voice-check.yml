@@ -1,0 +1,46 @@
+name: Validate Linux voice image
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      M3C_HF_TOKEN:
+        required: true
+  push:
+    branches: ['codex/linux-voice-validation']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build voice image
+        run: docker build -t devcorp-voice-check ./voice-transcription
+      - name: Generate synthetic speech
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng ffmpeg
+          mkdir -p "$RUNNER_TEMP/voice-fixtures"
+          espeak-ng -v en-us -w "$RUNNER_TEMP/voice-fixtures/en.wav" 'Hello, this is a voice transcription test.'
+          espeak-ng -v hi -w "$RUNNER_TEMP/voice-fixtures/hi.wav" 'namaste aap kaise hain'
+          ffmpeg -loglevel error -i "$RUNNER_TEMP/voice-fixtures/en.wav" -ar 48000 -ac 1 -f s16le "$RUNNER_TEMP/voice-fixtures/english.pcm"
+          ffmpeg -loglevel error -i "$RUNNER_TEMP/voice-fixtures/hi.wav" -ar 48000 -ac 1 -f s16le "$RUNNER_TEMP/voice-fixtures/hindi.pcm"
+          cp voice-transcription/linux_smoke.py "$RUNNER_TEMP/voice-fixtures/"
+      - name: Test image with private model
+        env:
+          HF_TOKEN: ${{ secrets.M3C_HF_TOKEN }}
+        run: |
+          set -eu
+          test -n "$HF_TOKEN" || { echo 'Missing read-only M3C_HF_TOKEN secret' >&2; exit 1; }
+          docker run -d --name voice-check -e HF_TOKEN -v "$RUNNER_TEMP/voice-fixtures:/test:ro" devcorp-voice-check
+          for i in $(seq 1 150); do
+            if docker exec voice-check python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8791/health',timeout=1)" 2>/dev/null; then break; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' voice-check)" != 'true' ]; then docker logs voice-check; exit 1; fi
+            if [ "$i" = 150 ]; then docker logs voice-check; exit 1; fi
+            sleep 2
+          done
+          docker exec voice-check python /test/linux_smoke.py
+      - name: Show container logs on failure
+        if: failure()
+        run: docker logs voice-check 2>/dev/null || true

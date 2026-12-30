@@ -14,10 +14,37 @@ PINS = {
     'hi-mr-ur.tzf': '8b936c34c4aa1857425c016e5e304db87419129d3509835fd539ade5ddd4a133',
     'tinylid.bin': 'fd4535843d26625a3267b5ca269e145007c62188da718672930bb409653e64bc',
 }
+M3_REPO = 'Gautham9566/TinyASR-M3C-FP32'
+M3_REVISION = '5a6f61cbc5475809acab3e829848945ca8e503e7'
+M3_PINS = {
+    'M3C-epoch-03-b08f5b76b470.tzf': 'a6a36df3a25864a34cc3f78ccf7d002348e8bc806bb5f08b30837f8bda8bfd50',
+    'M3C-epoch-03-b08f5b76b470.mdyn': '8919281002137b92e341f888628f787d8ae3137ddaa64f2a962193253f452eba',
+    'M3C-epoch-03-b08f5b76b470.json': 'af21324c6538f242a22140b44afc3752125dae6c25e890951a164dac1633a62e',
+}
 
 def verify(path, digest):
     with path.open('rb') as f:
         return hashlib.file_digest(f, 'sha256').hexdigest() == digest
+
+def ensure_private_m3(verify_only=False):
+    from huggingface_hub import hf_hub_download
+    destination = ROOT / 'm3c'
+    missing = [name for name, digest in M3_PINS.items()
+               if not (destination / name).is_file() or not verify(destination / name, digest)]
+    if not missing:
+        return
+    if verify_only:
+        raise RuntimeError('Missing or invalid M3C files: ' + ', '.join(missing))
+    token = os.environ.get('HF_TOKEN')
+    if not token:
+        raise RuntimeError('HF_TOKEN is required to download the private M3C model')
+    destination.mkdir(parents=True, exist_ok=True)
+    for name in missing:
+        path = Path(hf_hub_download(repo_id=M3_REPO, filename=name, revision=M3_REVISION,
+                                    local_dir=destination, token=token))
+        if not verify(path, M3_PINS[name]):
+            path.unlink(missing_ok=True)
+            raise RuntimeError('M3C checksum mismatch: ' + name)
 
 def main():
     parser = argparse.ArgumentParser()
@@ -41,6 +68,8 @@ def main():
             temp.replace(dest)
         finally:
             temp.unlink(missing_ok=True)
+    if os.getenv('TINYASR_M3_MODEL'):
+        ensure_private_m3(args.verify_only)
     print('TinyASR model packs verified')
 
 if __name__ == '__main__':

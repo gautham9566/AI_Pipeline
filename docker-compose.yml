@@ -27,9 +27,10 @@ services:
     restart: unless-stopped
     expose:
       - "8791"
+    env_file:
+      - .env.hf
     environment:
       VOICE_MODELS_DIR: /app/models
-      TINYASR_LANGUAGE: te
       TINYASR_THREADS: "2"
       VOICE_ALLOWED_ORIGINS: https://agent.devcorp.cloud
     volumes:

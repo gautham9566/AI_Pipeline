@@ -14,6 +14,9 @@ ENV PATH="/root/.cargo/bin:${PATH}"
 
 WORKDIR /app
 COPY requirements.txt .
+COPY native-src/ /app/native-src/
+
+RUN cd /app/native-src && cargo build --release --locked --offline --features c-api
 
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir --upgrade pip \
@@ -28,16 +31,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /opt/venv /opt/venv
+COPY --from=builder /app/native-src/target/release/libtinyasr.so /app/native/libtinyasr.so
 
 ENV PATH="/opt/venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     VOICE_MODELS_DIR="/app/models" \
-    TINYASR_LANGUAGE="te" \
-    TINYASR_THREADS="2"
+    TINYASR_THREADS="2" \
+    TINYASR_M3_MODEL="/app/models/m3c/M3C-epoch-03-b08f5b76b470.tzf" \
+    TINYASR_M3_RUNTIME="/app/native/libtinyasr.so"
 
 WORKDIR /app
-COPY app.py audio.py setup_models.py models.sha256 ./
+COPY app.py audio.py setup_models.py language_detector.py m3_service_adapter.py ./
 
 EXPOSE 8791
 

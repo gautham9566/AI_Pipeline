@@ -3,6 +3,7 @@ import asyncio
 import json
 import logging
 import os
+import sys
 import uuid
 from pathlib import Path
 from contextlib import asynccontextmanager
@@ -42,7 +43,8 @@ async def health():
     model = os.getenv('TINYASR_M3_MODEL')
     runtime = os.getenv('TINYASR_M3_RUNTIME')
     m3 = bool(model and runtime and all(p.is_file() for p in (Path(model), Path(model).with_suffix('.mdyn'), Path(model).with_suffix('.json'), Path(runtime))))
-    detector = (ROOT / 'tinylid.bin').is_file() and (Path(__file__).parent / 'native' / 'tinylid.dll').is_file()
+    library = 'tinylid.dll' if sys.platform == 'win32' else 'libtinyasr.so'
+    detector = (ROOT / 'tinylid.bin').is_file() and (Path(__file__).parent / 'native' / library).is_file()
     return {'ready': (any(available.values()) and detector) or m3, 'active': app.state.slot.locked(), 'recognizer': speech.model_id if speech else None, 'language': speech.language if speech else None, 'packs': available, 'm3c': m3, 'tinyasr_auto': detector and any(available.values())}
 
 class Session:

@@ -35,9 +35,16 @@ jobs:
             compose:
               - 'docker-compose.yml'
 
+  validate-voice:
+    needs: changes
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.voice-transcription == 'true' || needs.changes.outputs.frontend-astro == 'true' || needs.changes.outputs.compose == 'true' }}
+    uses: ./.github/workflows/linux-voice-check.yml
+    secrets:
+      M3C_HF_TOKEN: ${{ secrets.M3C_HF_TOKEN }}
+
   # 2. Build & push microservices in parallel (ONLY if that service changed)
   build-frontend-astro:
-    needs: changes
+    needs: [changes, validate-voice]
     if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.frontend-astro == 'true' }}
     runs-on: ubuntu-latest
     steps:
@@ -103,7 +110,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=caddy
 
   build-voice-transcription:
-    needs: changes
+    needs: [changes, validate-voice]
     if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.voice-transcription == 'true' }}
     runs-on: ubuntu-latest
     steps:
@@ -137,10 +144,10 @@ jobs:
 
   # 3. Deploy ONLY the microservice(s) that changed (or full stack if docker-compose.yml changed)
   deploy:
-    needs: [changes, build-frontend-astro, build-caddy, build-voice-transcription]
+    needs: [changes, validate-voice, build-frontend-astro, build-caddy, build-voice-transcription]
     if: >-
       ${{
-        !cancelled() && (
+        !cancelled() && !failure() && needs.changes.result == 'success' && (
           needs.build-frontend-astro.result == 'success' ||
           needs.build-caddy.result == 'success' ||
           needs.build-voice-transcription.result == 'success' ||
@@ -152,6 +159,7 @@ jobs:
       SSH_HOST: ${{ secrets.SSH_HOST }}
       SSH_USER: ${{ secrets.SSH_USER }}
       SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+      M3C_HF_TOKEN: ${{ secrets.M3C_HF_TOKEN }}
       GHCR_USER: ${{ github.actor }}
       GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       COMPOSE_CHANGED: ${{ needs.changes.outputs.compose }}
@@ -167,6 +175,13 @@ jobs:
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
           ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Configure private model access
+        if: ${{ needs.build-voice-transcription.result == 'success' || needs.changes.outputs.compose == 'true' }}
+        run: |
+          set -eu
+          test -n "$M3C_HF_TOKEN" || { echo "Missing M3C_HF_TOKEN deployment secret" >&2; exit 1; }
+          printf 'HF_TOKEN=%s\n' "$M3C_HF_TOKEN" | ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" 'umask 077; mkdir -p ~/app; cat > ~/app/.env.hf.tmp && mv -f ~/app/.env.hf.tmp ~/app/.env.hf'
 
       - name: Copy docker-compose.yml to server
         run: |
