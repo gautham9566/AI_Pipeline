@@ -11,6 +11,8 @@ ROOT = Path(os.getenv('VOICE_MODELS_DIR', Path(__file__).resolve().parent / 'mod
 PINS = {
     'ta-te-kn-ml.tzf': 'f00f25e36f8c93b2fa5dc013551082da6084efc23154eab9f60aaf35500659e4',
     'en-es-it-pt.tzf': '93d31b5893148bc52012611ad0075fd84d1b51eee5b32bac8fca39fa1c8afdf3',
+    'hi-mr-ur.tzf': '8b936c34c4aa1857425c016e5e304db87419129d3509835fd539ade5ddd4a133',
+    'tinylid.bin': 'fd4535843d26625a3267b5ca269e145007c62188da718672930bb409653e64bc',
 }
 
 def verify(path, digest):

@@ -20,6 +20,12 @@ from pipecat.frames.frames import InputAudioRawFrame
 from pipecat.processors.frame_processor import FrameProcessor
 
 from setup_models import ROOT
+from language_detector import LanguageDetector, UnsupportedLanguageError
+
+PACKS = {'south': 'ta-te-kn-ml.tzf', 'western': 'en-es-it-pt.tzf', 'hindi': 'hi-mr-ur.tzf'}
+LANGUAGE_PACK = {language: pack for pack, languages in {
+    'south': ('ta', 'te', 'kn', 'ml'), 'western': ('en', 'es', 'it', 'pt'),
+    'hindi': ('hi', 'mr', 'ur')}.items() for language in languages}
 
 
 class DeepFilter(BaseAudioFilter):
@@ -46,19 +52,29 @@ class DeepFilter(BaseAudioFilter):
 
 
 class Speech:
-    def __init__(self, log):
+    def __init__(self, log, model_id='tinyasr', pack='south'):
         self.log = log
         self.filter = DeepFilterModel(intra_op_num_threads=1)
         self.lock = threading.Lock()
-        language = os.getenv("TINYASR_LANGUAGE", "te").lower()
-        packs = {"te": "ta-te-kn-ml.tzf", "ta": "ta-te-kn-ml.tzf", "kn": "ta-te-kn-ml.tzf", "ml": "ta-te-kn-ml.tzf", "en": "en-es-it-pt.tzf"}
-        if language not in packs:
-            raise ValueError("TINYASR_LANGUAGE must be one of te, ta, kn, ml, en")
-        self.language = language
+        if model_id not in ('m3c', 'tinyasr'):
+            raise ValueError('Invalid model or language pack')
+        self.model_id = model_id
+        self.pack = None
+        self.language = 'hi' if model_id == 'm3c' else None
         from pipecat.audio.vad import silero
         vad = Path(silero.__file__).parent / "data" / "silero_vad.onnx"
-        self.asr = Model(ROOT / packs[language], vad=vad, offline=True,
-                         threads=int(os.getenv("TINYASR_THREADS", "4")))
+        self.m3 = model_id == 'm3c'
+        if self.m3:
+            from m3_service_adapter import M3Model
+            model_path = Path(os.environ['TINYASR_M3_MODEL'])
+            runtime = os.environ['TINYASR_M3_RUNTIME']
+            self.asr = M3Model(model_path, vad, runtime, int(os.getenv("TINYASR_THREADS", "4")))
+        else:
+            self.vad_path = vad
+            self.threads = int(os.getenv("TINYASR_THREADS", "4"))
+            self.detector = LanguageDetector(Path(__file__).parent / 'native' / 'tinylid.dll',
+                                             ROOT / 'tinylid.bin', vad, self.threads)
+            self.asr = None
 
     async def _offload(self, operation, *args):
         # Native calls already in progress cannot be interrupted. Skip
@@ -79,6 +95,19 @@ class Speech:
         with self.lock:
             if cancelled and cancelled.is_set():
                 return ""
+            if self.m3:
+                return self.asr.recognize(samples, self.language)
+            detected = self.detector.detect(samples)
+            if detected is None:
+                return ''
+            language, confidence = detected
+            pack = LANGUAGE_PACK.get(language)
+            if pack is None or not (ROOT / PACKS[pack]).is_file():
+                raise UnsupportedLanguageError(language)
+            self.log('Language detected', language=language, confidence=round(confidence, 3), pack=pack)
+            if self.pack != pack:
+                self.asr = Model(ROOT / PACKS[pack], vad=self.vad_path, offline=True, threads=self.threads)
+                self.pack = pack
             # The binding's full-context API accepts a file path. Keep the
             # recording local and remove the temporary WAV after decoding.
             with tempfile.TemporaryDirectory(prefix="devcorp-asr-") as folder:
@@ -90,10 +119,14 @@ class Speech:
                     audio.writeframes(pcm)
                 if cancelled and cancelled.is_set():
                     return ""
-                return self.asr.transcribe(path, language=self.language).text.strip()
+                return self.asr.transcribe(path, language=language).text.strip()
 
     def close(self):
         with self.lock:
+            if self.m3 and self.asr is not None:
+                self.asr.close()
+            elif not self.m3:
+                self.detector.close()
             self.asr = None
 
 
@@ -141,7 +174,10 @@ class Microphone(FrameProcessor):
             await self.session.error(exc)
 
     async def preview_text(self, audio, generation):
-        text = await self.session.transcribe(audio, preview=True)
+        try:
+            text = await self.session.transcribe(audio, preview=True)
+        except UnsupportedLanguageError:
+            return
         if text and self.session.generation == generation and self.active:
             await self.session.send("Listening", partial=text)
 
@@ -170,7 +206,7 @@ class Microphone(FrameProcessor):
         if (state == VADState.STOPPING and self.active and not self.transcript
                 and start - self.last_voice >= self.pause - 0.23):
             self.transcript = asyncio.create_task(self.session.transcribe(bytes(self.audio)))
-        if talking and len(self.audio) >= self.next_preview and self.session.speech.asr:
+        if talking and len(self.audio) >= self.next_preview:
             if not self.preview or self.preview.done():
                 self.preview = asyncio.create_task(self.preview_text(bytes(self.audio), self.session.generation))
                 self.next_preview = len(self.audio) + 80000

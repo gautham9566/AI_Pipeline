@@ -1,6 +1,14 @@
 import {PlaybackTurn} from './turns.js?v=3'
 const $ = selector => document.querySelector(selector)
 const button = $('#toggle')
+const modelSelect = $('#model-select')
+let availability = null
+function refreshSelection() {
+  if (!socket && !starting && availability) {
+    button.disabled = availability.active || (modelSelect.value === 'm3c' ? !availability.m3c : !availability.tinyasr_auto)
+  }
+}
+modelSelect.addEventListener('change', refreshSelection)
 const interrupt = $('#interrupt')
 const state = $('#state')
 const tip = $('#tip')
@@ -250,12 +258,15 @@ function closeSession(message = 'Wear headphones and allow microphone access.') 
   starting = false
   inputLevel = 0
   button.textContent = 'Start conversation'
+  modelSelect.disabled = false
+  refreshSelection()
   tip.textContent = message
   state.textContent = 'Ready to talk'
 }
 button.onclick = async () => {
   if (socket || starting) return closeSession()
   starting = true
+  modelSelect.disabled = true
   button.textContent = 'Cancel'
   state.textContent = 'Connecting'
   const attempt = turn = new PlaybackTurn()
@@ -274,10 +285,11 @@ button.onclick = async () => {
     capture = new AudioWorkletNode(context, 'capture', {numberOfInputs:2, outputChannelCount:[1]})
     context.createMediaStreamSource(mic).connect(capture)
     capture.connect(context.destination)
-    socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/voice')
+    const selected = new URLSearchParams({model: modelSelect.value})
+    socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/voice?' + selected)
     socket.binaryType = 'arraybuffer'
     socket.onmessage = receive
-    socket.onclose = () => closeSession('Session ended. Please try again.')
+    socket.onclose = () => closeSession(state.textContent === 'Couldn’t respond' ? tip.textContent : 'Session ended. Please try again.')
     button.textContent = 'End conversation'
     starting = false
   } catch {
@@ -301,7 +313,8 @@ async function status() {
   try {
     const result = await fetch('/health', {cache: 'no-store'})
     const data = await result.json()
-    ready = result.ok && data.ready && !data.active
+    availability = data
+    ready = result.ok && data.ready && !data.active && (modelSelect.value === 'm3c' ? data.m3c : data.tinyasr_auto)
 
   } catch {
 

@@ -55,6 +55,11 @@
   color: #d0d5ee;
 }
 
+.voice-shell .model-controls { width: min(100%, 330px); margin: 0 auto 18px; text-align: left; }
+.voice-shell .model-controls label { display: block; margin: 10px 0 6px; font-size: 13px; color: #d0d5ee; }
+.voice-shell .model-controls select { width: 100%; padding: 10px 12px; border: 1px solid #9097bd; border-radius: 10px; background: #fffefa; color: #191b32; font: inherit; }
+.voice-shell .model-controls select:focus-visible { outline: 3px solid #b8eab2; outline-offset: 2px; }
+
 .voice-shell canvas {
   width: min(100%, 410px);
   height: auto;

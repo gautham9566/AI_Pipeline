@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import uuid
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -13,17 +14,20 @@ from pipecat.pipeline.worker import PipelineWorker
 from pipecat.workers.runner import WorkerRunner
 
 from audio import Microphone, Speech
+from language_detector import UnsupportedLanguageError
+from setup_models import ROOT
 
 log = logging.getLogger("voice")
 
 @asynccontextmanager
 async def lifespan(app):
-    app.state.speech = await asyncio.to_thread(Speech, log_event)
+    app.state.speech = None
     app.state.slot = asyncio.Lock()
     try:
         yield
     finally:
-        await asyncio.to_thread(app.state.speech.close)
+        if app.state.speech is not None:
+            await asyncio.to_thread(app.state.speech.close)
 
 def log_event(event, **fields):
     log.info("%s %s", event, fields)
@@ -32,7 +36,14 @@ app = FastAPI(lifespan=lifespan)
 
 @app.get('/health')
 async def health():
-    return {'ready': app.state.speech.asr is not None, 'active': app.state.slot.locked(), 'recognizer': 'tinyasr', 'language': app.state.speech.language}
+    speech = app.state.speech
+    available = {name: (ROOT / filename).is_file() for name, filename in {
+        'south': 'ta-te-kn-ml.tzf', 'western': 'en-es-it-pt.tzf', 'hindi': 'hi-mr-ur.tzf'}.items()}
+    model = os.getenv('TINYASR_M3_MODEL')
+    runtime = os.getenv('TINYASR_M3_RUNTIME')
+    m3 = bool(model and runtime and all(p.is_file() for p in (Path(model), Path(model).with_suffix('.mdyn'), Path(model).with_suffix('.json'), Path(runtime))))
+    detector = (ROOT / 'tinylid.bin').is_file() and (Path(__file__).parent / 'native' / 'tinylid.dll').is_file()
+    return {'ready': (any(available.values()) and detector) or m3, 'active': app.state.slot.locked(), 'recognizer': speech.model_id if speech else None, 'language': speech.language if speech else None, 'packs': available, 'm3c': m3, 'tinyasr_auto': detector and any(available.values())}
 
 class Session:
     def __init__(self, socket, speech):
@@ -52,7 +63,10 @@ class Session:
 
     async def error(self, error):
         log.warning('Voice processing error: %s', type(error).__name__)
-        await self.send('Error', message='Transcription failed. Please try again.')
+        if isinstance(error, UnsupportedLanguageError):
+            await self.send('Ready', message=str(error))
+        else:
+            await self.send('Error', message='Transcription failed. Please try again.')
 
     async def interrupt(self, **kwargs):
         self.generation += 1
@@ -100,6 +114,24 @@ async def voice(socket: WebSocket):
         await socket.close(code=1013)
         return
     async with app.state.slot:
+        model = socket.query_params.get('model', 'tinyasr')
+        pack = socket.query_params.get('pack', 'south')
+        if model not in ('tinyasr', 'm3c') or pack not in ('south', 'western', 'hindi'):
+            await socket.send_json({'state': 'Error', 'message': 'Unknown model or language pack.'})
+            await socket.close(code=1008)
+            return
+        current = app.state.speech
+        if current is None or current.model_id != model:
+            try:
+                replacement = await asyncio.to_thread(Speech, log_event, model, pack)
+                app.state.speech = replacement
+                if current is not None:
+                    await asyncio.to_thread(current.close)
+            except Exception:
+                log.exception('Unable to load selected model')
+                await socket.send_json({'state': 'Error', 'message': 'Unable to load the selected model.'})
+                await socket.close(code=1011)
+                return
         session = Session(socket, app.state.speech)
         mic = worker = runner_task = None
         try:
