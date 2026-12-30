@@ -5,7 +5,7 @@ const modelSelect = $('#model-select')
 let availability = null
 function refreshSelection() {
   if (!socket && !starting && availability) {
-    button.disabled = availability.active || (modelSelect.value === 'm3c' ? !availability.m3c : !availability.tinyasr_auto)
+    button.disabled = availability.active || (modelSelect.value === 'm3c' ? !availability.m3c : modelSelect.value === 'ensemble-v3' ? !availability.ensemble_v3 : !availability.tinyasr_auto)
   }
 }
 modelSelect.addEventListener('change', refreshSelection)
@@ -314,7 +314,7 @@ async function status() {
     const result = await fetch('/health', {cache: 'no-store'})
     const data = await result.json()
     availability = data
-    ready = result.ok && data.ready && !data.active && (modelSelect.value === 'm3c' ? data.m3c : data.tinyasr_auto)
+    ready = result.ok && data.ready && !data.active && (modelSelect.value === 'm3c' ? data.m3c : modelSelect.value === 'ensemble-v3' ? data.ensemble_v3 : data.tinyasr_auto)
 
   } catch {
 

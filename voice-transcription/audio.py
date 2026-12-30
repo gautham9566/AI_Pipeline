@@ -3,6 +3,8 @@ import os
 import threading
 import tempfile
 import wave
+import json
+import subprocess
 import sys
 from pathlib import Path
 from collections import deque
@@ -57,7 +59,7 @@ class Speech:
         self.log = log
         self.filter = DeepFilterModel(intra_op_num_threads=1)
         self.lock = threading.Lock()
-        if model_id not in ('m3c', 'tinyasr'):
+        if model_id not in ('m3c', 'tinyasr', 'ensemble-v3'):
             raise ValueError('Invalid model or language pack')
         self.model_id = model_id
         self.pack = None
@@ -65,11 +67,18 @@ class Speech:
         from pipecat.audio.vad import silero
         vad = Path(silero.__file__).parent / "data" / "silero_vad.onnx"
         self.m3 = model_id == 'm3c'
+        self.ensemble = model_id == 'ensemble-v3'
         if self.m3:
             from m3_service_adapter import M3Model
             model_path = Path(os.environ['TINYASR_M3_MODEL'])
             runtime = os.environ['TINYASR_M3_RUNTIME']
             self.asr = M3Model(model_path, vad, runtime, int(os.getenv("TINYASR_THREADS", "4")))
+        elif self.ensemble:
+            self.ensemble_home = Path(os.environ['TINYASR_V3_HOME'])
+            self.ensemble_assets = Path(os.getenv('TINYASR_V3_ASSETS', str(self.ensemble_home / 'assets')))
+            self.asr = self.ensemble_home / ('tinyasr-v3-lowram.exe' if sys.platform == 'win32' else 'tinyasr-v3-lowram')
+            if not self.asr.is_file() or not (self.ensemble_assets / 'm4a' / 'dynamic.mdyn').is_file() or not (self.ensemble_assets / 'm4a' / 'model.tzf').is_file():
+                raise RuntimeError('V3 ensemble executable or M4A assets are missing')
         else:
             self.vad_path = vad
             self.threads = int(os.getenv("TINYASR_THREADS", "4"))
@@ -99,6 +108,35 @@ class Speech:
                 return ""
             if self.m3:
                 return self.asr.recognize(samples, self.language)
+            if self.ensemble:
+                process = subprocess.Popen([str(self.asr), '--stdin', '--use-m4a', '--assets', str(self.ensemble_assets)],
+                                           cwd=str(self.ensemble_home), stdin=subprocess.PIPE,
+                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+                try:
+                    payload = pcm
+                    deadline = perf_counter() + 120
+                    while True:
+                        try:
+                            out, err = process.communicate(input=payload, timeout=.25)
+                            break
+                        except subprocess.TimeoutExpired:
+                            payload = None
+                            if cancelled and cancelled.is_set():
+                                process.kill()
+                                process.communicate()
+                                return ''
+                            if perf_counter() >= deadline:
+                                raise TimeoutError('V3 ensemble recognition timed out')
+                    if process.returncode:
+                        raise RuntimeError('V3 ensemble recognition failed: ' + err.decode('utf8', 'replace')[-500:])
+                    return ' '.join(obj.get('text', '').strip() for obj in
+                                    (json.loads(line) for line in out.decode('utf8').splitlines())
+                                    if obj.get('text', '').strip())
+                finally:
+                    if process.poll() is None:
+                        process.kill()
+                        process.communicate()
             detected = self.detector.detect(samples)
             if detected is None:
                 return ''
@@ -127,7 +165,7 @@ class Speech:
         with self.lock:
             if self.m3 and self.asr is not None:
                 self.asr.close()
-            elif not self.m3:
+            elif not self.m3 and not self.ensemble:
                 self.detector.close()
             self.asr = None
 
@@ -205,10 +243,10 @@ class Microphone(FrameProcessor):
         if self.active or self.audio:
             self.audio.extend(block)
         # Decode during the pause. Discard this hypothesis if speech resumes.
-        if (state == VADState.STOPPING and self.active and not self.transcript
+        if (not self.session.speech.ensemble and state == VADState.STOPPING and self.active and not self.transcript
                 and start - self.last_voice >= self.pause - 0.23):
             self.transcript = asyncio.create_task(self.session.transcribe(bytes(self.audio)))
-        if talking and len(self.audio) >= self.next_preview:
+        if not self.session.speech.ensemble and talking and len(self.audio) >= self.next_preview:
             if not self.preview or self.preview.done():
                 self.preview = asyncio.create_task(self.preview_text(bytes(self.audio), self.session.generation))
                 self.next_preview = len(self.audio) + 80000

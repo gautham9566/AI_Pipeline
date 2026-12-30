@@ -1,4 +1,4 @@
-"""TinyASR's on-device language detector, called through its C API."""
+"""On-device language detector, called through its native C API."""
 import ctypes as c
 from pathlib import Path
 import numpy as np
@@ -6,7 +6,7 @@ import numpy as np
 
 class UnsupportedLanguageError(Exception):
     def __init__(self, language):
-        super().__init__(f"Detected language '{language}' is not in an installed TinyASR pack.")
+        super().__init__(f"Detected language '{language}' is not in an installed language pack.")
 
 
 class LanguageDetector:

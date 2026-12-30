@@ -15,8 +15,10 @@ ENV PATH="/root/.cargo/bin:${PATH}"
 WORKDIR /app
 COPY requirements.txt .
 COPY native-src/ /app/native-src/
+COPY ensemble-src/ /app/ensemble-src/
 
 RUN cd /app/native-src && cargo build --release --locked --offline --features c-api
+RUN cd /app/ensemble-src/lowram && cargo build --release --locked
 
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir --upgrade pip \
@@ -32,6 +34,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder /app/native-src/target/release/libtinyasr.so /app/native/libtinyasr.so
+COPY --from=builder /app/ensemble-src/lowram/target/release/tinyasr-v3-lowram /app/ensemble/tinyasr-v3-lowram
+COPY --from=builder /app/ensemble-src/assets.csv /app/ensemble/assets.csv
 
 ENV PATH="/opt/venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
@@ -39,7 +43,9 @@ ENV PATH="/opt/venv/bin:${PATH}" \
     VOICE_MODELS_DIR="/app/models" \
     TINYASR_THREADS="2" \
     TINYASR_M3_MODEL="/app/models/m3c/M3C-epoch-03-b08f5b76b470.tzf" \
-    TINYASR_M3_RUNTIME="/app/native/libtinyasr.so"
+    TINYASR_M3_RUNTIME="/app/native/libtinyasr.so" \
+    TINYASR_V3_HOME="/app/ensemble" \
+    TINYASR_V3_ASSETS="/app/models/v3/ensemble-v3-quantized/assets"
 
 WORKDIR /app
 COPY app.py audio.py setup_models.py language_detector.py m3_service_adapter.py ./

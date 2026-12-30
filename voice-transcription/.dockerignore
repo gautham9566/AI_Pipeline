@@ -1,4 +1,5 @@
 .venv
+**/target
 models
 __pycache__
 *.pyc

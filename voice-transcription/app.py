@@ -43,9 +43,13 @@ async def health():
     model = os.getenv('TINYASR_M3_MODEL')
     runtime = os.getenv('TINYASR_M3_RUNTIME')
     m3 = bool(model and runtime and all(p.is_file() for p in (Path(model), Path(model).with_suffix('.mdyn'), Path(model).with_suffix('.json'), Path(runtime))))
+    v3_path = os.getenv('TINYASR_V3_HOME')
+    v3_assets = Path(os.getenv('TINYASR_V3_ASSETS', str(Path(v3_path) / 'assets'))) if v3_path else None
+    executable = 'tinyasr-v3-lowram.exe' if sys.platform == 'win32' else 'tinyasr-v3-lowram'
+    v3 = bool(v3_path and (Path(v3_path) / executable).is_file() and (v3_assets / 'm4a' / 'model.tzf').is_file() and (v3_assets / 'm4a' / 'dynamic.mdyn').is_file())
     library = 'tinylid.dll' if sys.platform == 'win32' else 'libtinyasr.so'
     detector = (ROOT / 'tinylid.bin').is_file() and (Path(__file__).parent / 'native' / library).is_file()
-    return {'ready': (any(available.values()) and detector) or m3, 'active': app.state.slot.locked(), 'recognizer': speech.model_id if speech else None, 'language': speech.language if speech else None, 'packs': available, 'm3c': m3, 'tinyasr_auto': detector and any(available.values())}
+    return {'ready': (any(available.values()) and detector) or m3 or v3, 'active': app.state.slot.locked(), 'recognizer': speech.model_id if speech else None, 'language': speech.language if speech else None, 'packs': available, 'm3c': m3, 'tinyasr_auto': detector and any(available.values()), 'ensemble_v3': v3}
 
 class Session:
     def __init__(self, socket, speech):
@@ -118,7 +122,7 @@ async def voice(socket: WebSocket):
     async with app.state.slot:
         model = socket.query_params.get('model', 'tinyasr')
         pack = socket.query_params.get('pack', 'south')
-        if model not in ('tinyasr', 'm3c') or pack not in ('south', 'western', 'hindi'):
+        if model not in ('tinyasr', 'm3c', 'ensemble-v3') or pack not in ('south', 'western', 'hindi'):
             await socket.send_json({'state': 'Error', 'message': 'Unknown model or language pack.'})
             await socket.close(code=1008)
             return

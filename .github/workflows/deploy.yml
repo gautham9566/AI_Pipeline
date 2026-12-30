@@ -35,16 +35,9 @@ jobs:
             compose:
               - 'docker-compose.yml'
 
-  validate-voice:
-    needs: changes
-    if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.voice-transcription == 'true' || needs.changes.outputs.frontend-astro == 'true' || needs.changes.outputs.compose == 'true' }}
-    uses: ./.github/workflows/linux-voice-check.yml
-    secrets:
-      M3C_HF_TOKEN: ${{ secrets.M3C_HF_TOKEN }}
-
   # 2. Build & push microservices in parallel (ONLY if that service changed)
   build-frontend-astro:
-    needs: [changes, validate-voice]
+    needs: changes
     if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.frontend-astro == 'true' }}
     runs-on: ubuntu-latest
     steps:
@@ -110,7 +103,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=caddy
 
   build-voice-transcription:
-    needs: [changes, validate-voice]
+    needs: changes
     if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.voice-transcription == 'true' }}
     runs-on: ubuntu-latest
     steps:
@@ -144,7 +137,7 @@ jobs:
 
   # 3. Deploy ONLY the microservice(s) that changed (or full stack if docker-compose.yml changed)
   deploy:
-    needs: [changes, validate-voice, build-frontend-astro, build-caddy, build-voice-transcription]
+    needs: [changes, build-frontend-astro, build-caddy, build-voice-transcription]
     if: >-
       ${{
         !cancelled() && !failure() && needs.changes.result == 'success' && (

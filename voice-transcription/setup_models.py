@@ -1,5 +1,6 @@
-"""Download and verify the original TinyASR model packs used by this service."""
+"""Download and verify the original speech model packs used by this service."""
 import argparse
+import csv
 import gzip
 import hashlib
 import os
@@ -16,6 +17,8 @@ PINS = {
 }
 M3_REPO = 'Gautham9566/TinyASR-M3C-FP32'
 M3_REVISION = '5a6f61cbc5475809acab3e829848945ca8e503e7'
+V3_REVISION = '7197819b0fd186d776e564a7eab23395867fe53e'
+V3_PREFIX = 'ensemble-v3-quantized/assets/'
 M3_PINS = {
     'M3C-epoch-03-b08f5b76b470.tzf': 'a6a36df3a25864a34cc3f78ccf7d002348e8bc806bb5f08b30837f8bda8bfd50',
     'M3C-epoch-03-b08f5b76b470.mdyn': '8919281002137b92e341f888628f787d8ae3137ddaa64f2a962193253f452eba',
@@ -46,6 +49,35 @@ def ensure_private_m3(verify_only=False):
             path.unlink(missing_ok=True)
             raise RuntimeError('M3C checksum mismatch: ' + name)
 
+def ensure_private_v3(verify_only=False):
+    from huggingface_hub import hf_hub_download
+    home = Path(os.environ['TINYASR_V3_HOME'])
+    root = Path(os.environ['TINYASR_V3_ASSETS'])
+    download_root = ROOT / 'v3'
+    if root.resolve() != (download_root / V3_PREFIX).resolve():
+        raise RuntimeError('Unexpected V3 asset directory')
+    with (home / 'assets.csv').open(newline='', encoding='utf8') as source:
+        rows = list(csv.DictReader(source))
+    token = os.environ.get('HF_TOKEN')
+    for row in rows:
+        name = row['file'].replace('\\', '/')
+        path = Path(name)
+        if path.is_absolute() or '..' in path.parts:
+            raise RuntimeError('Invalid V3 asset path')
+        target = root / path
+        if target.is_file() and target.stat().st_size == int(row['bytes']) and verify(target, row['SHA256'].lower()):
+            continue
+        if verify_only:
+            raise RuntimeError('Missing or invalid V3 asset: ' + name)
+        if not token:
+            raise RuntimeError('HF_TOKEN is required to download private V3 assets')
+        print('Downloading V3 asset:', name, flush=True)
+        downloaded = Path(hf_hub_download(repo_id=M3_REPO, filename=V3_PREFIX + name, revision=V3_REVISION,
+                                          local_dir=download_root, token=token))
+        if downloaded.stat().st_size != int(row['bytes']) or not verify(downloaded, row['SHA256'].lower()):
+            downloaded.unlink(missing_ok=True)
+            raise RuntimeError('V3 asset checksum mismatch: ' + name)
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--verify-only', action='store_true')
@@ -70,7 +102,9 @@ def main():
             temp.unlink(missing_ok=True)
     if os.getenv('TINYASR_M3_MODEL'):
         ensure_private_m3(args.verify_only)
-    print('TinyASR model packs verified')
+    if os.getenv('TINYASR_V3_ASSETS'):
+        ensure_private_v3(args.verify_only)
+    print('Speech model packs verified')
 
 if __name__ == '__main__':
     main()

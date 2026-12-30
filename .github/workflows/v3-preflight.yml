@@ -22,3 +22,42 @@ jobs:
           chmod 600 ~/.ssh/id_deploy
           ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
           ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" 'df -Pk "$HOME"; free -m; docker system df'
+  linux-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build Linux image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./voice-transcription
+          load: true
+          tags: devcorp-v3-check:latest
+          cache-from: type=gha,scope=voice-v3
+          cache-to: type=gha,mode=max,scope=voice-v3
+      - name: Prepare speech fixtures
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          mkdir -p "$RUNNER_TEMP/v3-fixtures"
+          ffmpeg -loglevel error -i .github/v3-fixtures/english.flac -ar 48000 -ac 1 -f s16le "$RUNNER_TEMP/v3-fixtures/english.pcm"
+          ffmpeg -loglevel error -i .github/v3-fixtures/hindi.flac -ar 48000 -ac 1 -f s16le "$RUNNER_TEMP/v3-fixtures/hindi.pcm"
+          cp .github/v3-smoke.py "$RUNNER_TEMP/v3-fixtures/linux_smoke.py"
+      - name: Test all models with private assets
+        env:
+          HF_TOKEN: ${{ secrets.M3C_HF_TOKEN }}
+        run: |
+          set -eu
+          test -n "$HF_TOKEN" || { echo 'Missing private-model read token' >&2; exit 1; }
+          docker run -d --name v3-check --cpus=2 --memory=1500m -e HF_TOKEN -v "$RUNNER_TEMP/v3-fixtures:/test:ro" devcorp-v3-check
+          for i in $(seq 1 600); do
+            if docker exec v3-check python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8791/health',timeout=1)" 2>/dev/null; then break; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' v3-check)" != 'true' ]; then docker logs v3-check; exit 1; fi
+            if [ "$i" = 600 ]; then docker logs v3-check; exit 1; fi
+            sleep 2
+          done
+          docker exec v3-check python /test/linux_smoke.py
+      - name: Show logs on failure
+        if: failure()
+        run: docker logs v3-check 2>/dev/null || true
