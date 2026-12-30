@@ -27,6 +27,18 @@ jobs:
           ffmpeg -loglevel error -i "$RUNNER_TEMP/voice-fixtures/en.wav" -ar 48000 -ac 1 -f s16le "$RUNNER_TEMP/voice-fixtures/english.pcm"
           ffmpeg -loglevel error -i "$RUNNER_TEMP/voice-fixtures/hi.wav" -ar 48000 -ac 1 -f s16le "$RUNNER_TEMP/voice-fixtures/hindi.pcm"
           cp voice-transcription/linux_smoke.py "$RUNNER_TEMP/voice-fixtures/"
+      - name: Test Linux runtime and public TinyASR
+        run: |
+          set -eu
+          docker run --rm --entrypoint python devcorp-voice-check -c "import ctypes; l=ctypes.CDLL('/app/native/libtinyasr.so'); assert l.tinylid_load and l.tinyasr_m3_attach; print('PASS Linux native symbols')"
+          docker run -d --name voice-public -e TINYASR_M3_MODEL= -e TINYASR_M3_RUNTIME= -e SMOKE_PUBLIC_ONLY=1 -v "$RUNNER_TEMP/voice-fixtures:/test:ro" devcorp-voice-check
+          for i in $(seq 1 150); do
+            if docker exec voice-public python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8791/health',timeout=1)" 2>/dev/null; then break; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' voice-public)" != 'true' ]; then docker logs voice-public; exit 1; fi
+            if [ "$i" = 150 ]; then docker logs voice-public; exit 1; fi
+            sleep 2
+          done
+          docker exec voice-public python /test/linux_smoke.py
       - name: Test image with private model
         env:
           HF_TOKEN: ${{ secrets.M3C_HF_TOKEN }}
@@ -43,4 +55,6 @@ jobs:
           docker exec voice-check python /test/linux_smoke.py
       - name: Show container logs on failure
         if: failure()
-        run: docker logs voice-check 2>/dev/null || true
+        run: |
+          docker logs voice-public 2>/dev/null || true
+          docker logs voice-check 2>/dev/null || true

@@ -1,5 +1,5 @@
 """Exercise both deployed recognizers over WebSocket with synthetic PCM fixtures."""
-import asyncio, json, time
+import asyncio, json, os, time
 from pathlib import Path
 import httpx, websockets
 
@@ -7,8 +7,12 @@ import httpx, websockets
 async def main():
     async with httpx.AsyncClient(trust_env=False) as client:
         health = (await client.get('http://127.0.0.1:8791/health')).json()
-        assert health['ready'] and health['m3c'] and health['tinyasr_auto'], health
-        for model, fixture in [('tinyasr','english.pcm'), ('m3c','hindi.pcm')]:
+        assert health['ready'] and health['tinyasr_auto'], health
+        models = [('tinyasr','english.pcm')]
+        if os.getenv('SMOKE_PUBLIC_ONLY') != '1':
+            assert health['m3c'], health
+            models.append(('m3c','hindi.pcm'))
+        for model, fixture in models:
             async with websockets.connect('ws://127.0.0.1:8791/voice?model='+model,
                                           origin='http://127.0.0.1:8791', open_timeout=30) as ws:
                 first = json.loads(await asyncio.wait_for(ws.recv(), 45))
